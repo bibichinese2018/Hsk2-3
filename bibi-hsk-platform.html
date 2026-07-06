@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BiBi Chinese — Nền tảng ôn luyện HSK</title>
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+<style>
+  :root {
+    --red: #B22222;
+    --gold: #C9962C;
+    --green: #2E6B3E;
+    --light-gold: #FBF3E3;
+    --light-green: #EAF3EC;
+    --light-red: #FBEAEA;
+    --grey: #666666;
+    --dark: #222222;
+    --sidebar-w: 220px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    background: #f7f5f1;
+    color: var(--dark);
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font-family: inherit; }
+
+  /* ===== LOGIN SCREEN ===== */
+  #loginScreen {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg, #8e1a1a, var(--red) 60%, var(--gold));
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .login-card {
+    background: white;
+    border-radius: 18px;
+    padding: 36px 28px;
+    max-width: 360px;
+    width: 100%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+    text-align: center;
+  }
+  .login-card .cn-logo { font-size: 30px; font-weight: 700; color: var(--red); letter-spacing: 2px; }
+  .login-card .en-logo { font-size: 12px; color: var(--gold); letter-spacing: 3px; margin-bottom: 4px; }
+  .login-card h2 { font-size: 16px; color: var(--grey); margin: 6px 0 22px; font-weight: 500; }
+  .login-card input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid #ddd;
+    border-radius: 10px;
+    font-size: 15px;
+    margin-bottom: 12px;
+  }
+  .login-card .role-switch {
+    display: flex;
+    background: #f1efe9;
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 18px;
+  }
+  .login-card .role-switch button {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    background: none;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--grey);
+    cursor: pointer;
+  }
+  .login-card .role-switch button.active { background: var(--red); color: white; }
+  .login-card .submit-btn {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    background: var(--red);
+    color: white;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .login-card .switch-link {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--green);
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .login-card .error-msg {
+    color: var(--red);
+    font-size: 12.5px;
+    margin-top: -4px;
+    margin-bottom: 10px;
+    min-height: 16px;
+  }
+  .login-card .hint {
+    font-size: 11.5px;
+    color: #aaa;
+    margin-top: 16px;
+    line-height: 1.5;
+  }
+
+  /* ===== APP SHELL ===== */
+  #appShell { display: none; min-height: 100vh; }
+  #appShell.show { display: flex; }
+
+  .sidebar {
+    width: var(--sidebar-w);
+    background: linear-gradient(180deg, #8e1a1a, var(--red));
+    color: white;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .sidebar .brand {
+    padding: 20px 16px 14px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+  }
+  .sidebar .brand .cn { font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+  .sidebar .brand .en { font-size: 10px; color: var(--light-gold); letter-spacing: 2px; margin-top: 2px; }
+
+  .sidebar .level-list { flex: 1; padding: 14px 10px; overflow-y: auto; }
+  .sidebar .level-btn {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%;
+    padding: 13px 14px;
+    margin-bottom: 6px;
+    border: none;
+    background: rgba(255,255,255,0.06);
+    color: white;
+    border-radius: 10px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+  }
+  .sidebar .level-btn .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.4);
+    flex-shrink: 0;
+  }
+  .sidebar .level-btn.active { background: var(--gold); color: white; }
+  .sidebar .level-btn.active .dot { background: white; }
+  .sidebar .level-btn .count {
+    margin-left: auto;
+    font-size: 10.5px;
+    font-weight: 600;
+    opacity: 0.75;
+  }
+
+  .sidebar .user-box {
+    padding: 14px 16px;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    font-size: 12.5px;
+  }
+  .sidebar .user-box .uname { font-weight: 700; font-size: 13.5px; }
+  .sidebar .user-box .urole { color: var(--light-gold); font-size: 11px; margin-top: 1px; }
+  .sidebar .user-box .logout-btn {
+    margin-top: 8px;
+    width: 100%;
+    padding: 8px;
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.08);
+    color: white;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Mobile sidebar toggle */
+  .mobile-topbar {
+    display: none;
+    background: var(--red);
+    color: white;
+    padding: 12px 14px;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .mobile-topbar .menu-btn {
+    background: none; border: none; color: white; font-size: 22px; cursor: pointer; padding: 0 4px;
+  }
+  .mobile-topbar .title { font-weight: 700; font-size: 15px; }
+  .sidebar-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 199;
+  }
+
+  @media (max-width: 820px) {
+    .mobile-topbar { display: flex; }
+    .sidebar {
+      position: fixed;
+      left: -260px;
+      top: 0;
+      width: 240px;
+      height: 100vh;
+      z-index: 200;
+      transition: left 0.25s ease;
+    }
+    .sidebar.open { left: 0; }
+    .sidebar-overlay.show { display: block; }
+  }
+
+  .content-area { flex: 1; min-width: 0; }
+  main.page { max-width: 760px; margin: 0 auto; padding: 18px 16px 60px; }
+
+  .level-header { text-align: center; margin-bottom: 16px; }
+  .level-header h1 { font-size: 22px; margin: 0; color: var(--dark); }
+  .level-header .sub { font-size: 13px; color: var(--grey); margin-top: 2px; }
+
+  .tab-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tab-row::-webkit-scrollbar { display: none; }
+  .tab-row button {
+    flex: 0 0 auto;
+    padding: 10px 14px;
+    border: 1.5px solid #ddd;
+    background: white;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--grey);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab-row button.active { background: var(--red); color: white; border-color: var(--red); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--grey);
+    background: white;
+    border-radius: 14px;
+    border: 2px dashed #ddd;
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 10px; }
+  .empty-state .title { font-weight: 700; color: var(--dark); margin-bottom: 4px; }
+
+  /* admin edit controls */
+  .admin-bar {
+    background: var(--light-gold);
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    color: #8a6a1f;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .admin-bar button {
+    padding: 7px 12px;
+    border: none;
+    border-radius: 7px;
+    background: var(--gold);
+    color: white;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 500;
+    padding: 16px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: white;
+    border-radius: 16px;
+    padding: 22px;
+    max-width: 420px;
+    width: 100%;
+    max-height: 86vh;
+    overflow-y: auto;
+  }
+  .modal-box h3 { margin: 0 0 14px; color: var(--red); font-size: 17px; }
+  .modal-box label { font-size: 12.5px; color: var(--grey); font-weight: 600; display: block; margin-bottom: 4px; margin-top: 10px; }
+  .modal-box input, .modal-box select, .modal-box textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .modal-box textarea { resize: vertical; min-height: 60px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+  .modal-actions button {
+    flex: 1;
+    padding: 11px;
+    border: none;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .modal-actions .save-btn { background: var(--green); color: white; }
+  .modal-actions .cancel-btn { background: #eee; color: var(--grey); }
+  .modal-actions .delete-btn { background: var(--red); color: white; }
+
+  footer.app-footer {
+    text-align: center;
+    font-size: 11px;
+    color: #aaa;
+    padding: 20px 0 30px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN SCREEN ============ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="en-logo">BIBI CHINESE</div>
+    <h2 id="loginSubtitle">Đăng nhập học viên</h2>
+
+    <div class="role-switch">
+      <button id="roleStudentBtn" class="active">Học viên</button>
+      <button id="roleAdminBtn">Admin</button>
+    </div>
+
+    <div id="loginFields">
+      <input type="text" id="loginUsername" placeholder="Tên đăng nhập">
+      <input type="password" id="loginPassword" placeholder="Mật khẩu">
+    </div>
+    <div class="error-msg" id="loginError"></div>
+    <button class="submit-btn" id="loginSubmitBtn">Đăng nhập</button>
+    <div class="switch-link" id="toRegisterLink">Chưa có tài khoản? Đăng ký học viên mới</div>
+    <div class="hint">Dữ liệu được lưu trên trình duyệt này.</div>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="appShell">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <div class="level-list" id="levelList"></div>
+    <div class="user-box">
+      <div class="uname" id="userNameDisplay"></div>
+      <div class="urole" id="userRoleDisplay"></div>
+      <button class="logout-btn" id="logoutBtn">Đăng xuất</button>
+    </div>
+  </aside>
+
+  <div class="content-area">
+    <div class="mobile-topbar">
+      <button class="menu-btn" id="menuToggleBtn">☰</button>
+      <div class="title" id="mobileTitle">BiBi Chinese</div>
+    </div>
+    <main class="page" id="mainPage"></main>
+    <footer class="app-footer">Minh Hưng – TP. Đồng Nai · BiBi Chinese 2026</footer>
+  </div>
+</div>
+
+<!-- ============ MODAL (for admin edit forms) ============ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<!-- Fallback error overlay: shown only if app.js throws during startup,
+     so the user sees a helpful message instead of a blank white screen. -->
+<div id="fatalErrorOverlay" style="display:none;position:fixed;inset:0;background:#fff;z-index:9999;padding:24px;font-family:-apple-system,sans-serif;">
+  <div style="max-width:420px;margin:60px auto 0;text-align:center;">
+    <div style="font-size:40px;margin-bottom:12px;">⚠️</div>
+    <div style="font-size:17px;font-weight:700;color:#B22222;margin-bottom:10px;">Trang không tải được đúng cách</div>
+    <div style="font-size:14px;color:#666;line-height:1.6;margin-bottom:16px;">
+      Trình duyệt hoặc khung xem trước này có thể đang chặn một số tính năng cần thiết.
+      Vui lòng thử mở file này trực tiếp trong <b>Safari</b> hoặc <b>Chrome</b> thay vì xem trước trong ứng dụng khác.
+    </div>
+    <div id="fatalErrorDetail" style="font-size:11px;color:#aaa;word-break:break-all;"></div>
+  </div>
+</div>
+<script>
+  window.addEventListener('error', function(e) {
+    var overlay = document.getElementById('fatalErrorOverlay');
+    var appShellEl = document.getElementById('appShell');
+    var loginEl = document.getElementById('loginScreen');
+    var appVisible = appShellEl && appShellEl.classList.contains('show');
+    // Only show the fatal overlay if the app never managed to render
+    // anything (neither login nor app shell visible) — otherwise a
+    // minor runtime error elsewhere shouldn't hide a working page.
+    if (!appVisible && (!loginEl || loginEl.style.display === 'none' || loginEl.style.display === '')) {
+      var detail = document.getElementById('fatalErrorDetail');
+      if (detail) detail.textContent = (e.message || 'Unknown error') + ' (' + (e.filename || '') + ':' + (e.lineno || '') + ')';
+      if (overlay) overlay.style.display = 'block';
+    }
+  });
+</script>
+
+<script id="seedData" type="application/json">{"hsk1": {"words": [{"hz": "我", "py": "wǒ", "vi": "tôi", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "你", "py": "nǐ", "vi": "bạn", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "您", "py": "nín", "vi": "ngài (kính ngữ)", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "他", "py": "tā", "vi": "anh ấy/nó", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "她", "py": "tā", "vi": "cô ấy", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "它", "py": "tā", "vi": "nó (vật)", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "我们", "py": "wǒmen", "vi": "chúng tôi", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "你们", "py": "nǐmen", "vi": "các bạn", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "他们", "py": "tāmen", "vi": "họ (nam)", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "她们", "py": "tāmen", "vi": "họ (nữ)", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "它们", "py": "tāmen", "vi": "chúng nó (vật)", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "大家", "py": "dàjiā", "vi": "mọi người", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "一", "py": "yī", "vi": "một", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "二", "py": "èr", "vi": "hai", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "三", "py": "sān", "vi": "ba", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "四", "py": "sì", "vi": "bốn", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "五", "py": "wǔ", "vi": "năm", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "六", "py": "liù", "vi": "sáu", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "七", "py": "qī", "vi": "bảy", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "八", "py": "bā", "vi": "tám", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "九", "py": "jiǔ", "vi": "chín", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "十", "py": "shí", "vi": "mười", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "零", "py": "líng", "vi": "không (số)", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "两", "py": "liǎng", "vi": "hai (lượng từ)", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "几", "py": "jǐ", "vi": "mấy, bao nhiêu", "theme": "Đại từ & Số đếm cơ bản"}, {"hz": "百", "py": "bǎi", "vi": "trăm", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "千", "py": "qiān", "vi": "nghìn", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "半", "py": "bàn", "vi": "nửa", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "一半", "py": "yíbàn", "vi": "một nửa", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "多", "py": "duō", "vi": "nhiều", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "多少", "py": "duōshao", "vi": "bao nhiêu", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "少", "py": "shǎo", "vi": "ít", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "一下", "py": "yíxià", "vi": "một chút, thử xem", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "一点儿", "py": "yìdiǎnr", "vi": "một ít", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "有点儿", "py": "yǒudiǎnr", "vi": "hơi, một chút", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "一些", "py": "yìxiē", "vi": "một số", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "有些", "py": "yǒuxiē", "vi": "một số, hơi", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "些", "py": "xiē", "vi": "lượng từ chỉ số lượng không xác định", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "个", "py": "gè", "vi": "cái (lượng từ chung)", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "本", "py": "běn", "vi": "quyển (sách)", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "件", "py": "jiàn", "vi": "cái, chiếc (lượng từ)", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "块", "py": "kuài", "vi": "đồng, miếng (lượng từ)", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "口", "py": "kǒu", "vi": "miệng; nhân khẩu", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "只", "py": "zhī", "vi": "con (lượng từ động vật)", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "元", "py": "yuán", "vi": "đồng (tiền tệ)", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "钱", "py": "qián", "vi": "tiền", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "贵", "py": "guì", "vi": "đắt", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "便宜", "py": "piányi", "vi": "rẻ", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "卖", "py": "mài", "vi": "bán", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "号", "py": "hào", "vi": "số, ngày (số thứ tự)", "theme": "Số lượng lớn & Lượng từ"}, {"hz": "爸爸", "py": "bàba", "vi": "ba, bố", "theme": "Gia đình & Con người"}, {"hz": "妈妈", "py": "māma", "vi": "mẹ", "theme": "Gia đình & Con người"}, {"hz": "哥哥", "py": "gēge", "vi": "anh trai", "theme": "Gia đình & Con người"}, {"hz": "姐姐", "py": "jiějie", "vi": "chị gái", "theme": "Gia đình & Con người"}, {"hz": "弟弟", "py": "dìdi", "vi": "em trai", "theme": "Gia đình & Con người"}, {"hz": "妹妹", "py": "mèimei", "vi": "em gái", "theme": "Gia đình & Con người"}, {"hz": "儿子", "py": "érzi", "vi": "con trai", "theme": "Gia đình & Con người"}, {"hz": "女儿", "py": "nǚ'ér", "vi": "con gái", "theme": "Gia đình & Con người"}, {"hz": "孩子", "py": "háizi", "vi": "đứa trẻ, con cái", "theme": "Gia đình & Con người"}, {"hz": "家人", "py": "jiārén", "vi": "người nhà", "theme": "Gia đình & Con người"}, {"hz": "朋友", "py": "péngyou", "vi": "bạn bè", "theme": "Gia đình & Con người"}, {"hz": "男朋友", "py": "nánpéngyou", "vi": "bạn trai", "theme": "Gia đình & Con người"}, {"hz": "女朋友", "py": "nǚpéngyou", "vi": "bạn gái", "theme": "Gia đình & Con người"}, {"hz": "男", "py": "nán", "vi": "nam", "theme": "Gia đình & Con người"}, {"hz": "女", "py": "nǚ", "vi": "nữ", "theme": "Gia đình & Con người"}, {"hz": "先生", "py": "xiānsheng", "vi": "ông, chồng (cách gọi)", "theme": "Gia đình & Con người"}, {"hz": "女士", "py": "nǚshì", "vi": "bà, cô (cách gọi)", "theme": "Gia đình & Con người"}, {"hz": "老师", "py": "lǎoshī", "vi": "thầy/cô giáo", "theme": "Gia đình & Con người"}, {"hz": "学生", "py": "xuéshēng", "vi": "học sinh", "theme": "Gia đình & Con người"}, {"hz": "同学", "py": "tóngxué", "vi": "bạn học", "theme": "Gia đình & Con người"}, {"hz": "医生", "py": "yīshēng", "vi": "bác sĩ", "theme": "Gia đình & Con người"}, {"hz": "人", "py": "rén", "vi": "người", "theme": "Gia đình & Con người"}, {"hz": "名字", "py": "míngzi", "vi": "tên", "theme": "Gia đình & Con người"}, {"hz": "叫", "py": "jiào", "vi": "gọi là, kêu", "theme": "Gia đình & Con người"}, {"hz": "认识", "py": "rènshi", "vi": "biết, nhận biết (người)", "theme": "Gia đình & Con người"}, {"hz": "今天", "py": "jīntiān", "vi": "hôm nay", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "明天", "py": "míngtiān", "vi": "ngày mai", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "昨天", "py": "zuótiān", "vi": "hôm qua", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "今年", "py": "jīnnián", "vi": "năm nay", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "明年", "py": "míngnián", "vi": "năm sau", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "去年", "py": "qùnián", "vi": "năm ngoái", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "年", "py": "nián", "vi": "năm", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "月", "py": "yuè", "vi": "tháng; trăng", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "天", "py": "tiān", "vi": "ngày, trời", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "日", "py": "rì", "vi": "ngày (lượng từ); mặt trời", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "星期", "py": "xīngqī", "vi": "tuần, thứ trong tuần", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "星期日", "py": "xīngqīrì", "vi": "chủ nhật", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "星期天", "py": "xīngqītiān", "vi": "chủ nhật", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "时间", "py": "shíjiān", "vi": "thời gian", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "时候", "py": "shíhou", "vi": "lúc, khi", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "小时", "py": "xiǎoshí", "vi": "giờ (khoảng thời gian)", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "分钟", "py": "fēnzhōng", "vi": "phút", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "分", "py": "fēn", "vi": "phút; điểm; chia", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "点", "py": "diǎn", "vi": "giờ (chỉ thời điểm); điểm", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "现在", "py": "xiànzài", "vi": "bây giờ", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "正在", "py": "zhèngzài", "vi": "đang (diễn ra)", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "再", "py": "zài", "vi": "lại, nữa", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "还", "py": "hái", "vi": "vẫn, còn", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "第", "py": "dì", "vi": "thứ (tiền tố số thứ tự)", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "岁", "py": "suì", "vi": "tuổi", "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"hz": "早上", "py": "zǎoshang", "vi": "buổi sáng sớm", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "上午", "py": "shàngwǔ", "vi": "buổi sáng", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "中午", "py": "zhōngwǔ", "vi": "buổi trưa", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "下午", "py": "xiàwǔ", "vi": "buổi chiều", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "晚上", "py": "wǎnshang", "vi": "buổi tối", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "白天", "py": "báitiān", "vi": "ban ngày", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "早", "py": "zǎo", "vi": "sớm", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "晚", "py": "wǎn", "vi": "muộn", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "天气", "py": "tiānqì", "vi": "thời tiết", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "热", "py": "rè", "vi": "nóng", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "冷", "py": "lěng", "vi": "lạnh", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "雨", "py": "yǔ", "vi": "mưa", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "下雨", "py": "xià yǔ", "vi": "trời mưa", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "雪", "py": "xuě", "vi": "tuyết", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "起床", "py": "qǐchuáng", "vi": "thức dậy", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "睡", "py": "shuì", "vi": "ngủ", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "睡觉", "py": "shuìjiào", "vi": "đi ngủ", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "上班", "py": "shàngbān", "vi": "đi làm", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "下班", "py": "xiàbān", "vi": "tan làm", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "上课", "py": "shàngkè", "vi": "vào học", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "下课", "py": "xiàkè", "vi": "tan học", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "上学", "py": "shàngxué", "vi": "đi học", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "休息", "py": "xiūxi", "vi": "nghỉ ngơi", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "真", "py": "zhēn", "vi": "thật, thực sự", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "非常", "py": "fēicháng", "vi": "rất, vô cùng", "theme": "Buổi trong ngày & Thời tiết"}, {"hz": "饭", "py": "fàn", "vi": "cơm, bữa ăn", "theme": "Đồ ăn & Thức uống"}, {"hz": "米饭", "py": "mǐfàn", "vi": "cơm trắng", "theme": "Đồ ăn & Thức uống"}, {"hz": "早饭", "py": "zǎofàn", "vi": "bữa sáng", "theme": "Đồ ăn & Thức uống"}, {"hz": "午饭", "py": "wǔfàn", "vi": "bữa trưa", "theme": "Đồ ăn & Thức uống"}, {"hz": "晚饭", "py": "wǎnfàn", "vi": "bữa tối", "theme": "Đồ ăn & Thức uống"}, {"hz": "做饭", "py": "zuò fàn", "vi": "nấu ăn", "theme": "Đồ ăn & Thức uống"}, {"hz": "菜", "py": "cài", "vi": "rau, món ăn", "theme": "Đồ ăn & Thức uống"}, {"hz": "面条儿", "py": "miàntiáor", "vi": "mì, bún", "theme": "Đồ ăn & Thức uống"}, {"hz": "面包", "py": "miànbāo", "vi": "bánh mì", "theme": "Đồ ăn & Thức uống"}, {"hz": "包子", "py": "bāozi", "vi": "bánh bao", "theme": "Đồ ăn & Thức uống"}, {"hz": "饺子", "py": "jiǎozi", "vi": "bánh chẻo, sủi cảo", "theme": "Đồ ăn & Thức uống"}, {"hz": "鸡蛋", "py": "jīdàn", "vi": "trứng gà", "theme": "Đồ ăn & Thức uống"}, {"hz": "水果", "py": "shuǐguǒ", "vi": "trái cây", "theme": "Đồ ăn & Thức uống"}, {"hz": "苹果", "py": "píngguǒ", "vi": "táo", "theme": "Đồ ăn & Thức uống"}, {"hz": "水", "py": "shuǐ", "vi": "nước", "theme": "Đồ ăn & Thức uống"}, {"hz": "茶", "py": "chá", "vi": "trà", "theme": "Đồ ăn & Thức uống"}, {"hz": "牛奶", "py": "niúnǎi", "vi": "sữa", "theme": "Đồ ăn & Thức uống"}, {"hz": "吃", "py": "chī", "vi": "ăn", "theme": "Đồ ăn & Thức uống"}, {"hz": "喝", "py": "hē", "vi": "uống", "theme": "Đồ ăn & Thức uống"}, {"hz": "好吃", "py": "hǎochī", "vi": "ngon", "theme": "Đồ ăn & Thức uống"}, {"hz": "饭店", "py": "fàndiàn", "vi": "nhà hàng, khách sạn", "theme": "Đồ ăn & Thức uống"}, {"hz": "超市", "py": "chāoshì", "vi": "siêu thị", "theme": "Đồ ăn & Thức uống"}, {"hz": "商店", "py": "shāngdiàn", "vi": "cửa hàng", "theme": "Đồ ăn & Thức uống"}, {"hz": "店", "py": "diàn", "vi": "tiệm, cửa hàng", "theme": "Đồ ăn & Thức uống"}, {"hz": "买", "py": "mǎi", "vi": "mua", "theme": "Đồ ăn & Thức uống"}, {"hz": "这", "py": "zhè", "vi": "này", "theme": "Địa điểm & Phương hướng"}, {"hz": "这个", "py": "zhège", "vi": "cái này", "theme": "Địa điểm & Phương hướng"}, {"hz": "这里", "py": "zhèlǐ", "vi": "ở đây", "theme": "Địa điểm & Phương hướng"}, {"hz": "这儿", "py": "zhèr", "vi": "ở đây", "theme": "Địa điểm & Phương hướng"}, {"hz": "这边", "py": "zhèbiān", "vi": "bên này", "theme": "Địa điểm & Phương hướng"}, {"hz": "这些", "py": "zhèxiē", "vi": "những cái này", "theme": "Địa điểm & Phương hướng"}, {"hz": "那", "py": "nà", "vi": "đó, kia", "theme": "Địa điểm & Phương hướng"}, {"hz": "那个", "py": "nàge", "vi": "cái đó", "theme": "Địa điểm & Phương hướng"}, {"hz": "那里", "py": "nàlǐ", "vi": "ở đó", "theme": "Địa điểm & Phương hướng"}, {"hz": "那儿", "py": "nàr", "vi": "ở đó", "theme": "Địa điểm & Phương hướng"}, {"hz": "那边", "py": "nàbiān", "vi": "bên đó", "theme": "Địa điểm & Phương hướng"}, {"hz": "那些", "py": "nàxiē", "vi": "những cái đó", "theme": "Địa điểm & Phương hướng"}, {"hz": "哪", "py": "nǎ", "vi": "nào", "theme": "Địa điểm & Phương hướng"}, {"hz": "哪个", "py": "nǎge", "vi": "cái nào", "theme": "Địa điểm & Phương hướng"}, {"hz": "哪里", "py": "nǎlǐ", "vi": "ở đâu", "theme": "Địa điểm & Phương hướng"}, {"hz": "哪儿", "py": "nǎr", "vi": "ở đâu", "theme": "Địa điểm & Phương hướng"}, {"hz": "哪些", "py": "nǎxiē", "vi": "những cái nào", "theme": "Địa điểm & Phương hướng"}, {"hz": "里", "py": "lǐ", "vi": "trong, bên trong", "theme": "Địa điểm & Phương hướng"}, {"hz": "外", "py": "wài", "vi": "ngoài", "theme": "Địa điểm & Phương hướng"}, {"hz": "外边", "py": "wàibian", "vi": "bên ngoài", "theme": "Địa điểm & Phương hướng"}, {"hz": "上", "py": "shàng", "vi": "trên, lên", "theme": "Địa điểm & Phương hướng"}, {"hz": "下", "py": "xià", "vi": "dưới, xuống", "theme": "Địa điểm & Phương hướng"}, {"hz": "前", "py": "qián", "vi": "trước", "theme": "Địa điểm & Phương hướng"}, {"hz": "后", "py": "hòu", "vi": "sau", "theme": "Địa điểm & Phương hướng"}, {"hz": "边", "py": "biān", "vi": "bên, phía", "theme": "Địa điểm & Phương hướng"}, {"hz": "去", "py": "qù", "vi": "đi", "theme": "Động từ hành động thường ngày"}, {"hz": "来", "py": "lái", "vi": "đến", "theme": "Động từ hành động thường ngày"}, {"hz": "到", "py": "dào", "vi": "đến (nơi)", "theme": "Động từ hành động thường ngày"}, {"hz": "在", "py": "zài", "vi": "ở, tại; đang", "theme": "Động từ hành động thường ngày"}, {"hz": "回", "py": "huí", "vi": "trở về; lần (lượng từ)", "theme": "Động từ hành động thường ngày"}, {"hz": "坐", "py": "zuò", "vi": "ngồi", "theme": "Động từ hành động thường ngày"}, {"hz": "家", "py": "jiā", "vi": "nhà", "theme": "Động từ hành động thường ngày"}, {"hz": "开车", "py": "kāichē", "vi": "lái xe", "theme": "Động từ hành động thường ngày"}, {"hz": "开", "py": "kāi", "vi": "mở", "theme": "Động từ hành động thường ngày"}, {"hz": "看", "py": "kàn", "vi": "xem, nhìn", "theme": "Động từ hành động thường ngày"}, {"hz": "看见", "py": "kànjiàn", "vi": "nhìn thấy", "theme": "Động từ hành động thường ngày"}, {"hz": "听", "py": "tīng", "vi": "nghe", "theme": "Động từ hành động thường ngày"}, {"hz": "听见", "py": "tīngjiàn", "vi": "nghe thấy", "theme": "Động từ hành động thường ngày"}, {"hz": "说", "py": "shuō", "vi": "nói", "theme": "Động từ hành động thường ngày"}, {"hz": "说话", "py": "shuōhuà", "vi": "nói chuyện", "theme": "Động từ hành động thường ngày"}, {"hz": "问", "py": "wèn", "vi": "hỏi", "theme": "Động từ hành động thường ngày"}, {"hz": "请问", "py": "qǐngwèn", "vi": "xin hỏi", "theme": "Động từ hành động thường ngày"}, {"hz": "请", "py": "qǐng", "vi": "xin mời, làm ơn", "theme": "Động từ hành động thường ngày"}, {"hz": "给", "py": "gěi", "vi": "cho, đưa", "theme": "Động từ hành động thường ngày"}, {"hz": "找", "py": "zhǎo", "vi": "tìm", "theme": "Động từ hành động thường ngày"}, {"hz": "玩", "py": "wán", "vi": "chơi", "theme": "Động từ hành động thường ngày"}, {"hz": "打电话", "py": "dǎ diànhuà", "vi": "gọi điện", "theme": "Động từ hành động thường ngày"}, {"hz": "穿", "py": "chuān", "vi": "mặc (quần áo)", "theme": "Động từ hành động thường ngày"}, {"hz": "唱", "py": "chàng", "vi": "hát", "theme": "Động từ hành động thường ngày"}, {"hz": "住", "py": "zhù", "vi": "sống, ở", "theme": "Động từ hành động thường ngày"}, {"hz": "学", "py": "xué", "vi": "học", "theme": "Trường học & Công việc"}, {"hz": "学习", "py": "xuéxí", "vi": "học tập", "theme": "Trường học & Công việc"}, {"hz": "学校", "py": "xuéxiào", "vi": "trường học", "theme": "Trường học & Công việc"}, {"hz": "大学", "py": "dàxué", "vi": "đại học", "theme": "Trường học & Công việc"}, {"hz": "大学生", "py": "dàxuéshēng", "vi": "sinh viên đại học", "theme": "Trường học & Công việc"}, {"hz": "小学", "py": "xiǎoxué", "vi": "tiểu học", "theme": "Trường học & Công việc"}, {"hz": "小学生", "py": "xiǎoxuéshēng", "vi": "học sinh tiểu học", "theme": "Trường học & Công việc"}, {"hz": "中学", "py": "zhōngxué", "vi": "trung học", "theme": "Trường học & Công việc"}, {"hz": "中学生", "py": "zhōngxuéshēng", "vi": "học sinh trung học", "theme": "Trường học & Công việc"}, {"hz": "课", "py": "kè", "vi": "lớp học, môn học", "theme": "Trường học & Công việc"}, {"hz": "读", "py": "dú", "vi": "đọc", "theme": "Trường học & Công việc"}, {"hz": "读书", "py": "dúshū", "vi": "đọc sách, đi học", "theme": "Trường học & Công việc"}, {"hz": "写", "py": "xiě", "vi": "viết", "theme": "Trường học & Công việc"}, {"hz": "字", "py": "zì", "vi": "chữ, ký tự", "theme": "Trường học & Công việc"}, {"hz": "汉字", "py": "Hànzì", "vi": "chữ Hán", "theme": "Trường học & Công việc"}, {"hz": "汉语", "py": "Hànyǔ", "vi": "tiếng Hán", "theme": "Trường học & Công việc"}, {"hz": "中文", "py": "Zhōngwén", "vi": "tiếng Trung", "theme": "Trường học & Công việc"}, {"hz": "中国", "py": "Zhōngguó", "vi": "Trung Quốc", "theme": "Trường học & Công việc"}, {"hz": "国", "py": "guó", "vi": "nước, quốc gia", "theme": "Trường học & Công việc"}, {"hz": "工作", "py": "gōngzuò", "vi": "công việc, làm việc", "theme": "Trường học & Công việc"}, {"hz": "公司", "py": "gōngsī", "vi": "công ty", "theme": "Trường học & Công việc"}, {"hz": "做", "py": "zuò", "vi": "làm", "theme": "Trường học & Công việc"}, {"hz": "知道", "py": "zhīdào", "vi": "biết", "theme": "Trường học & Công việc"}, {"hz": "觉得", "py": "juéde", "vi": "cảm thấy, nghĩ rằng", "theme": "Trường học & Công việc"}, {"hz": "问题", "py": "wèntí", "vi": "vấn đề, câu hỏi", "theme": "Trường học & Công việc"}, {"hz": "东西", "py": "dōngxi", "vi": "đồ vật, thứ", "theme": "Đồ vật & Phương tiện"}, {"hz": "杯子", "py": "bēizi", "vi": "cốc, ly", "theme": "Đồ vật & Phương tiện"}, {"hz": "桌子", "py": "zhuōzi", "vi": "bàn", "theme": "Đồ vật & Phương tiện"}, {"hz": "椅子", "py": "yǐzi", "vi": "ghế", "theme": "Đồ vật & Phương tiện"}, {"hz": "书", "py": "shū", "vi": "sách", "theme": "Đồ vật & Phương tiện"}, {"hz": "书店", "py": "shūdiàn", "vi": "nhà sách", "theme": "Đồ vật & Phương tiện"}, {"hz": "衣服", "py": "yīfu", "vi": "quần áo", "theme": "Đồ vật & Phương tiện"}, {"hz": "手机", "py": "shǒujī", "vi": "điện thoại di động", "theme": "Đồ vật & Phương tiện"}, {"hz": "电话", "py": "diànhuà", "vi": "điện thoại", "theme": "Đồ vật & Phương tiện"}, {"hz": "电脑", "py": "diànnǎo", "vi": "máy vi tính", "theme": "Đồ vật & Phương tiện"}, {"hz": "电视", "py": "diànshì", "vi": "tivi", "theme": "Đồ vật & Phương tiện"}, {"hz": "电影", "py": "diànyǐng", "vi": "phim", "theme": "Đồ vật & Phương tiện"}, {"hz": "电影院", "py": "diànyǐngyuàn", "vi": "rạp phim", "theme": "Đồ vật & Phương tiện"}, {"hz": "房间", "py": "fángjiān", "vi": "phòng", "theme": "Đồ vật & Phương tiện"}, {"hz": "车", "py": "chē", "vi": "xe", "theme": "Đồ vật & Phương tiện"}, {"hz": "出租车", "py": "chūzūchē", "vi": "taxi", "theme": "Đồ vật & Phương tiện"}, {"hz": "飞机", "py": "fēijī", "vi": "máy bay", "theme": "Đồ vật & Phương tiện"}, {"hz": "火车", "py": "huǒchē", "vi": "tàu hỏa", "theme": "Đồ vật & Phương tiện"}, {"hz": "狗", "py": "gǒu", "vi": "con chó", "theme": "Đồ vật & Phương tiện"}, {"hz": "猫", "py": "māo", "vi": "con mèo", "theme": "Đồ vật & Phương tiện"}, {"hz": "歌", "py": "gē", "vi": "bài hát", "theme": "Đồ vật & Phương tiện"}, {"hz": "医院", "py": "yīyuàn", "vi": "bệnh viện", "theme": "Đồ vật & Phương tiện"}, {"hz": "病", "py": "bìng", "vi": "bệnh", "theme": "Đồ vật & Phương tiện"}, {"hz": "看病", "py": "kànbìng", "vi": "khám bệnh", "theme": "Đồ vật & Phương tiện"}, {"hz": "生病", "py": "shēngbìng", "vi": "bị bệnh", "theme": "Đồ vật & Phương tiện"}, {"hz": "好", "py": "hǎo", "vi": "tốt, hay", "theme": "Tính từ miêu tả"}, {"hz": "好看", "py": "hǎokàn", "vi": "đẹp, dễ nhìn", "theme": "Tính từ miêu tả"}, {"hz": "好听", "py": "hǎotīng", "vi": "hay (nghe)", "theme": "Tính từ miêu tả"}, {"hz": "好玩儿", "py": "hǎowánr", "vi": "vui, thú vị", "theme": "Tính từ miêu tả"}, {"hz": "漂亮", "py": "piàoliang", "vi": "xinh đẹp", "theme": "Tính từ miêu tả"}, {"hz": "大", "py": "dà", "vi": "to, lớn", "theme": "Tính từ miêu tả"}, {"hz": "小", "py": "xiǎo", "vi": "nhỏ", "theme": "Tính từ miêu tả"}, {"hz": "新", "py": "xīn", "vi": "mới", "theme": "Tính từ miêu tả"}, {"hz": "忙", "py": "máng", "vi": "bận", "theme": "Tính từ miêu tả"}, {"hz": "高兴", "py": "gāoxìng", "vi": "vui vẻ", "theme": "Tính từ miêu tả"}, {"hz": "喜欢", "py": "xǐhuan", "vi": "thích", "theme": "Tính từ miêu tả"}, {"hz": "爱", "py": "ài", "vi": "yêu", "theme": "Tính từ miêu tả"}, {"hz": "想", "py": "xiǎng", "vi": "nghĩ, muốn", "theme": "Tính từ miêu tả"}, {"hz": "要", "py": "yào", "vi": "muốn, cần", "theme": "Tính từ miêu tả"}, {"hz": "可以", "py": "kěyǐ", "vi": "có thể, được phép", "theme": "Tính từ miêu tả"}, {"hz": "会", "py": "huì", "vi": "biết (kỹ năng), có thể", "theme": "Tính từ miêu tả"}, {"hz": "能", "py": "néng", "vi": "có thể, có năng lực", "theme": "Tính từ miêu tả"}, {"hz": "怎么", "py": "zěnme", "vi": "thế nào, sao", "theme": "Tính từ miêu tả"}, {"hz": "怎么样", "py": "zěnmeyàng", "vi": "như thế nào", "theme": "Tính từ miêu tả"}, {"hz": "对", "py": "duì", "vi": "đúng; đối với", "theme": "Tính từ miêu tả"}, {"hz": "太", "py": "tài", "vi": "quá", "theme": "Tính từ miêu tả"}, {"hz": "也", "py": "yě", "vi": "cũng", "theme": "Tính từ miêu tả"}, {"hz": "都", "py": "dōu", "vi": "đều, tất cả", "theme": "Tính từ miêu tả"}, {"hz": "很", "py": "hěn", "vi": "rất", "theme": "Tính từ miêu tả"}, {"hz": "什么", "py": "shénme", "vi": "cái gì", "theme": "Tính từ miêu tả"}, {"hz": "不", "py": "bù", "vi": "không", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "没有", "py": "méiyǒu", "vi": "không có", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "没事", "py": "méishì", "vi": "không có gì, không sao", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "没关系", "py": "méi guānxi", "vi": "không sao, không vấn đề", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "不要", "py": "búyào", "vi": "đừng, không muốn", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "不客气", "py": "bú kèqi", "vi": "không có gì (đáp lại lời cảm ơn)", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "谢谢", "py": "xièxie", "vi": "cảm ơn", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "对不起", "py": "duìbuqǐ", "vi": "xin lỗi", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "你好", "py": "nǐ hǎo", "vi": "xin chào", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "再见", "py": "zàijiàn", "vi": "tạm biệt", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "喂", "py": "wèi", "vi": "alô (nghe điện thoại)", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "的", "py": "de", "vi": "trợ từ sở hữu/định ngữ", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "了", "py": "le", "vi": "trợ từ chỉ hoàn thành/biến đổi", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "吗", "py": "ma", "vi": "trợ từ nghi vấn", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "呢", "py": "ne", "vi": "trợ từ nghi vấn/tiếp diễn", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "吧", "py": "ba", "vi": "trợ từ gợi ý/xác nhận", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "们", "py": "men", "vi": "tiếp vĩ ngữ số nhiều", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "和", "py": "hé", "vi": "và, cùng với", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "是", "py": "shì", "vi": "là", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "有", "py": "yǒu", "vi": "có", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "有的", "py": "yǒude", "vi": "có cái, có người (trong số đó)", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "事", "py": "shì", "vi": "việc, chuyện", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "见", "py": "jiàn", "vi": "gặp, thấy", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "小朋友", "py": "xiǎopéngyǒu", "vi": "bạn nhỏ, em nhỏ", "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"hz": "谁", "py": "shéi/shuí", "vi": "ai", "theme": "Hư từ, Trợ từ & Tổng ôn"}], "fib": [{"sentence": "___ 是中国人,___ 是越南人。(Tôi là người Trung Quốc, anh ấy là người Việt Nam.)", "answers": ["我", "他"], "theme": "Đại từ & Số đếm cơ bản"}, {"sentence": "___ 都是学生。(Mọi người đều là học sinh.)", "answers": ["大家"], "theme": "Đại từ & Số đếm cơ bản"}, {"sentence": "她有 ___ 个孩子。(Cô ấy có hai đứa con.)", "answers": ["两"], "theme": "Đại từ & Số đếm cơ bản"}, {"sentence": "现在是 ___ 点 ___ 分。(Bây giờ là mười giờ năm phút.) — viết bằng số Hán tự", "answers": ["十", "五"], "theme": "Đại từ & Số đếm cơ bản"}, {"sentence": "你家有 ___ 个人?(Nhà bạn có mấy người?)", "answers": ["几"], "theme": "Đại từ & Số đếm cơ bản"}, {"sentence": "这件衣服很 ___,我不想买。(Bộ quần áo này rất đắt, tôi không muốn mua.)", "answers": ["贵"], "theme": "Số lượng lớn & Lượng từ"}, {"sentence": "这个 ___ 多少钱?(Cái này bao nhiêu tiền?)", "answers": ["东西", "多少"], "theme": "Số lượng lớn & Lượng từ"}, {"sentence": "我想喝 ___ 水。(Tôi muốn uống một chút nước.)", "answers": ["一点儿"], "theme": "Số lượng lớn & Lượng từ"}, {"sentence": "这家商店东西很 ___。(Đồ ở cửa hàng này rất rẻ.)", "answers": ["便宜"], "theme": "Số lượng lớn & Lượng từ"}, {"sentence": "他买了 ___ 本书。(Anh ấy mua ba quyển sách.)", "answers": ["三"], "theme": "Số lượng lớn & Lượng từ"}, {"sentence": "我 ___ 是老师,___ 是医生。(Bố tôi là giáo viên, mẹ tôi là bác sĩ.)", "answers": ["爸爸", "妈妈"], "theme": "Gia đình & Con người"}, {"sentence": "你 ___ 什么名字?(Bạn tên là gì?)", "answers": ["叫"], "theme": "Gia đình & Con người"}, {"sentence": "他是我的 ___,我们一起上课。(Anh ấy là bạn học của tôi, chúng tôi cùng học.)", "answers": ["同学"], "theme": "Gia đình & Con người"}, {"sentence": "我有一个 ___ 和一个 ___。(Tôi có một anh trai và một em gái.)", "answers": ["哥哥", "妹妹"], "theme": "Gia đình & Con người"}, {"sentence": "很高兴 ___ 你。(Rất vui được biết bạn.)", "answers": ["认识"], "theme": "Gia đình & Con người"}, {"sentence": "___ 是星期几?(Hôm nay là thứ mấy?)", "answers": ["今天"], "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"sentence": "我 ___ 要去学校。(Ngày mai tôi phải đến trường.)", "answers": ["明天"], "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"sentence": "现在几 ___ 了?(Bây giờ mấy giờ rồi?)", "answers": ["点"], "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"sentence": "我学习汉语三个 ___ 了。(Tôi học tiếng Hán ba năm rồi.)", "answers": ["年"], "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"sentence": "他 ___ 在工作。(Anh ấy đang làm việc.)", "answers": ["正在"], "theme": "Thời gian: Ngày, Tuần, Tháng, Năm"}, {"sentence": "今天 ___ 很热。(Hôm nay thời tiết rất nóng.)", "answers": ["天气"], "theme": "Buổi trong ngày & Thời tiết"}, {"sentence": "外面 ___ 了,带雨伞吧。(Bên ngoài đang mưa rồi, hãy mang ô đi.)", "answers": ["下雨"], "theme": "Buổi trong ngày & Thời tiết"}, {"sentence": "我每天七点 ___。(Mỗi ngày tôi thức dậy lúc 7 giờ.)", "answers": ["起床"], "theme": "Buổi trong ngày & Thời tiết"}, {"sentence": "他每天晚上十一点 ___。(Mỗi tối anh ấy đi ngủ lúc 11 giờ.)", "answers": ["睡觉"], "theme": "Buổi trong ngày & Thời tiết"}, {"sentence": "周末我可以 ___。(Cuối tuần tôi có thể nghỉ ngơi.)", "answers": ["休息"], "theme": "Buổi trong ngày & Thời tiết"}, {"sentence": "你想吃什么 ___?(Bạn muốn ăn món gì?)", "answers": ["菜"], "theme": "Đồ ăn & Thức uống"}, {"sentence": "我早上喝 ___,吃 ___。(Sáng tôi uống sữa, ăn bánh mì.)", "answers": ["牛奶", "面包"], "theme": "Đồ ăn & Thức uống"}, {"sentence": "这个苹果很 ___。(Quả táo này rất ngon.)", "answers": ["好吃"], "theme": "Đồ ăn & Thức uống"}, {"sentence": "我们去 ___ 买东西吧。(Chúng ta đi siêu thị mua đồ đi.)", "answers": ["超市"], "theme": "Đồ ăn & Thức uống"}, {"sentence": "晚上我们去 ___ 吃饭。(Tối nay chúng ta đi nhà hàng ăn cơm.)", "answers": ["饭店"], "theme": "Đồ ăn & Thức uống"}, {"sentence": "你的书在 ___ 边?(Sách của bạn ở bên nào?)", "answers": ["哪"], "theme": "Địa điểm & Phương hướng"}, {"sentence": "我的手机在桌子 ___。(Điện thoại của tôi ở trên bàn.)", "answers": ["上"], "theme": "Địa điểm & Phương hướng"}, {"sentence": "他住在 ___ 个房间。(Anh ấy ở căn phòng đó.)", "answers": ["那"], "theme": "Địa điểm & Phương hướng"}, {"sentence": "厨房在房子 ___ 边。(Nhà bếp ở bên ngoài nhà.)", "answers": ["外"], "theme": "Địa điểm & Phương hướng"}, {"sentence": "你的家在 ___?(Nhà của bạn ở đâu?)", "answers": ["哪儿", "哪里"], "theme": "Địa điểm & Phương hướng"}, {"sentence": "我明天 ___ 学校。(Ngày mai tôi đi đến trường.)", "answers": ["去"], "theme": "Động từ hành động thường ngày"}, {"sentence": "请 ___ 我打电话。(Làm ơn gọi điện cho tôi.)", "answers": ["给"], "theme": "Động từ hành động thường ngày"}, {"sentence": "你 ___ 见我的书了吗?(Bạn có nhìn thấy sách của tôi không?)", "answers": ["看"], "theme": "Động từ hành động thường ngày"}, {"sentence": "我没 ___ 见他说什么。(Tôi không nghe thấy anh ấy nói gì.)", "answers": ["听"], "theme": "Động từ hành động thường ngày"}, {"sentence": "他每天 ___ 车去上班。(Mỗi ngày anh ấy lái xe đi làm.)", "answers": ["开"], "theme": "Động từ hành động thường ngày"}, {"sentence": "我在 ___ 学习汉语。(Tôi đang học tiếng Hán ở trường đại học.)", "answers": ["大学"], "theme": "Trường học & Công việc"}, {"sentence": "这个汉 ___ 怎么写?(Chữ Hán này viết thế nào?)", "answers": ["字"], "theme": "Trường học & Công việc"}, {"sentence": "他在一家 ___ 工作。(Anh ấy làm việc ở một công ty.)", "answers": ["公司"], "theme": "Trường học & Công việc"}, {"sentence": "我 ___ 这个问题很难。(Tôi cảm thấy vấn đề này rất khó.)", "answers": ["觉得"], "theme": "Trường học & Công việc"}, {"sentence": "你 ___ 他的电话号码吗?(Bạn có biết số điện thoại của anh ấy không?)", "answers": ["知道"], "theme": "Trường học & Công việc"}, {"sentence": "我的 ___ 在桌子上。(Sách của tôi ở trên bàn.) — Chọn 1 từ chỉ đồ vật phù hợp", "answers": ["书"], "theme": "Đồ vật & Phương tiện"}, {"sentence": "请给我一 ___ 水。(Làm ơn cho tôi một cốc nước.)", "answers": ["杯子"], "theme": "Đồ vật & Phương tiện"}, {"sentence": "我家有一只 ___。(Nhà tôi có một con chó.)", "answers": ["狗"], "theme": "Đồ vật & Phương tiện"}, {"sentence": "他生病了,要去 ___。(Anh ấy bị bệnh, phải đi bệnh viện.)", "answers": ["医院"], "theme": "Đồ vật & Phương tiện"}, {"sentence": "晚上我们去 ___ 看电影。(Tối nay chúng ta đi rạp chiếu phim xem phim.)", "answers": ["电影院"], "theme": "Đồ vật & Phương tiện"}, {"sentence": "这个地方很 ___。(Nơi này rất đẹp.)", "answers": ["漂亮"], "theme": "Tính từ miêu tả"}, {"sentence": "我 ___ 学习中文。(Tôi thích học tiếng Trung.)", "answers": ["喜欢"], "theme": "Tính từ miêu tả"}, {"sentence": "他 ___ 说汉语。(Anh ấy biết nói tiếng Hán.)", "answers": ["会"], "theme": "Tính từ miêu tả"}, {"sentence": "我 ___ 去中国旅游。(Tôi muốn đi Trung Quốc du lịch.)", "answers": ["想", "要"], "theme": "Tính từ miêu tả"}, {"sentence": "这个问题 ___ 难!(Vấn đề này quá khó!)", "answers": ["太"], "theme": "Tính từ miêu tả"}, {"sentence": "我 ___ 是越南人。(Tôi không phải là người Việt Nam — phủ định.)", "answers": ["不"], "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"sentence": "我 ___ 时间,不能去。(Tôi không có thời gian, không thể đi được.)", "answers": ["没有"], "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"sentence": "他是老师 ___?(Anh ấy là giáo viên phải không?)", "answers": ["吗"], "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"sentence": "你呢?我很好,你 ___?(Bạn thì sao? Tôi khỏe, bạn thì sao?)", "answers": ["呢"], "theme": "Hư từ, Trợ từ & Tổng ôn"}, {"sentence": "A: 谢谢你! B: ___。(A: Cảm ơn bạn! B: Không có gì.)", "answers": ["不客气"], "theme": "Hư từ, Trợ từ & Tổng ôn"}], "tasks": [{"id": "t1", "title": "Nối từ Hán tự với nghĩa tiếng Việt", "type": "matching", "instructions": "Nối mỗi chữ Hán ở cột trái với nghĩa tiếng Việt đúng ở cột phải.", "pairs": [{"left": "爸爸", "right": "ba, bố"}, {"left": "妈妈", "right": "mẹ"}, {"left": "老师", "right": "thầy/cô giáo"}, {"left": "学生", "right": "học sinh"}, {"left": "朋友", "right": "bạn bè"}, {"left": "医生", "right": "bác sĩ"}]}, {"id": "t2", "title": "Sắp xếp câu đúng thứ tự", "type": "reorder", "instructions": "Sắp xếp các từ sau thành câu đúng ngữ pháp tiếng Trung.", "items": [{"words": ["我", "是", "学生"], "answer": "我是学生", "meaning": "Tôi là học sinh."}, {"words": ["他", "喜欢", "吃", "苹果"], "answer": "他喜欢吃苹果", "meaning": "Anh ấy thích ăn táo."}, {"words": ["你", "叫", "什么", "名字"], "answer": "你叫什么名字", "meaning": "Bạn tên là gì?"}, {"words": ["现在", "几", "点", "了"], "answer": "现在几点了", "meaning": "Bây giờ mấy giờ rồi?"}, {"words": ["这个", "多少", "钱"], "answer": "这个多少钱", "meaning": "Cái này bao nhiêu tiền?"}]}, {"id": "t3", "title": "Chọn từ trái nghĩa", "type": "multiple_choice", "instructions": "Chọn từ có nghĩa trái ngược với từ cho sẵn.", "questions": [{"q": "大 (to, lớn) — từ trái nghĩa là?", "options": ["小", "多", "高", "新"], "answer": 0}, {"q": "贵 (đắt) — từ trái nghĩa là?", "options": ["热", "便宜", "冷", "好"], "answer": 1}, {"q": "热 (nóng) — từ trái nghĩa là?", "options": ["冷", "新", "忙", "早"], "answer": 0}, {"q": "早 (sớm) — từ trái nghĩa là?", "options": ["晚", "多", "少", "忙"], "answer": 0}, {"q": "多 (nhiều) — từ trái nghĩa là?", "options": ["少", "大", "贵", "冷"], "answer": 0}]}, {"id": "t4", "title": "Nghe nghĩa — chọn Pinyin đúng", "type": "multiple_choice", "instructions": "Bấm 🔊 để nghe phát âm, sau đó chọn Pinyin đúng tương ứng.", "questions": [{"q": "Nghe phát âm và chọn Pinyin đúng", "hz": "谢谢", "options": ["xièxie", "duìbuqǐ", "zàijiàn", "qǐngwèn"], "answer": 0}, {"q": "Nghe phát âm và chọn Pinyin đúng", "hz": "对不起", "options": ["xièxie", "duìbuqǐ", "méiyǒu", "bú kèqi"], "answer": 1}, {"q": "Nghe phát âm và chọn Pinyin đúng", "hz": "再见", "options": ["nǐ hǎo", "zàijiàn", "qǐngwèn", "xièxie"], "answer": 1}, {"q": "Nghe phát âm và chọn Pinyin đúng", "hz": "不客气", "options": ["bú kèqi", "méiyǒu", "duìbuqǐ", "méishì"], "answer": 0}]}, {"id": "t5", "title": "Chọn lượng từ phù hợp", "type": "multiple_choice", "instructions": "Chọn lượng từ (classifier) đúng để điền vào câu.", "questions": [{"q": "一 ___ 书 (một quyển sách)", "options": ["个", "本", "件", "只"], "answer": 1}, {"q": "三 ___ 人 (ba người)", "options": ["个", "本", "块", "件"], "answer": 0}, {"q": "两 ___ 衣服 (hai cái áo)", "options": ["本", "个", "件", "只"], "answer": 2}, {"q": "一 ___ 猫 (một con mèo)", "options": ["个", "本", "件", "只"], "answer": 3}, {"q": "十 ___ 钱 (mười đồng)", "options": ["块", "本", "个", "件"], "answer": 0}]}, {"id": "t6", "title": "Dịch câu ngắn (tự luận)", "type": "translation", "instructions": "Dịch câu sau sang tiếng Trung (gõ chữ Hán). Đáp án mẫu để tự đối chiếu.", "items": [{"vi": "Tôi tên là Hoa.", "answer": "我叫花。"}, {"vi": "Bạn có anh trai không?", "answer": "你有哥哥吗？"}, {"vi": "Hôm nay tôi rất vui.", "answer": "今天我很高兴。"}, {"vi": "Anh ấy không phải là giáo viên.", "answer": "他不是老师。"}, {"vi": "Tôi muốn uống một chút nước.", "answer": "我想喝一点儿水。"}]}]}, "hsk2": {"words": [{"hz": "啊", "py": "ā", "vi": "a, chà, à", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "爱情", "py": "àiqíng", "vi": "tình yêu", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "安静", "py": "ānjìng", "vi": "yên lặng", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "爱人", "py": "àirén", "vi": "vợ/ chồng", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "安全", "py": "ānquán", "vi": "an toàn", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "白色", "py": "báisè", "vi": "màu trắng", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "班长", "py": "bānzhǎng", "vi": "lớp trưởng", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "办", "py": "bàn", "vi": "làm", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "办法", "py": "bànfǎ", "vi": "cách, phương pháp", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "办公室", "py": "bàngōngshì", "vi": "phòng làm việc", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "半夜", "py": "bànyè", "vi": "nửa đêm", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "帮助", "py": "bāngzhù", "vi": "giúp đỡ", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "饱", "py": "bǎo", "vi": "no, ăn no", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "报名", "py": "bào//míng", "vi": "đăng kí, báo danh", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "报纸", "py": "bàozhǐ", "vi": "báo (giấy)", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "北方", "py": "běifāng", "vi": "phương Bắc", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "背", "py": "bèi", "vi": "đọc thuộc", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "比如", "py": "bǐrú", "vi": "ví dụ", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "比如说", "py": "bǐrúshuō", "vi": "Nói ví dụ như…", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "笔", "py": "bǐ", "vi": "bút", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "笔记", "py": "bǐjì", "vi": "ghi chép", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "笔记本", "py": "bǐjìběn", "vi": "vở ghi chép", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "必须", "py": "bìxū", "vi": "nhất định, phải", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "边", "py": "biān", "vi": "viền, cạnh bên", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "变", "py": "biàn", "vi": "thay đổi", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "变成", "py": "biànchéng", "vi": "trở thành, biến thành, thành ra", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "遍", "py": "biàn", "vi": "lần", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "表", "py": "biǎo", "vi": "đồng hồ", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "表示", "py": "biǎoshì", "vi": "bày tỏ, thể hiện", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不错", "py": "bùcuò", "vi": "ổn, không tồi", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不但", "py": "bùdàn", "vi": "không những…, không chỉ….", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不够", "py": "bùgòu", "vi": "chưa đủ", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不过", "py": "bùguò", "vi": "chẳng qua, nhưng mà", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不太", "py": "bù tài", "vi": "không quá", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不要", "py": "bùyào", "vi": "không cần, đừng", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不好意思", "py": "bù hǎoyìsi", "vi": "ngại quá, thật là ngại", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不久", "py": "bùjiǔ", "vi": "không lâu", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不满", "py": "bùmǎn", "vi": "bất mãn, không hài lòng", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不如", "py": "bùrú", "vi": "chẳng bằng, hay là", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不少", "py": "bù shǎo", "vi": "không ít, nhiều", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不同", "py": "bù tóng", "vi": "không giống nhau", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不行", "py": "bùxíng", "vi": "không ổn, không được", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不一定", "py": "bùyīdìng", "vi": "chưa chắc", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "不一会儿", "py": "bù yīhuìr", "vi": "không lâu sau, mới một lát", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "部分", "py": "bùfèn", "vi": "phần", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "才", "py": "cái", "vi": "(đến lúc đó) mới", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "菜单", "py": "càidān", "vi": "thực đơn", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "参观", "py": "cānguān", "vi": "tham quan", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "参加", "py": "cānjiā", "vi": "tham gia", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "草", "py": "cǎo", "vi": "cỏ", "theme": "HSK2 – Phần 1 (từ 1-50)"}, {"hz": "草地", "py": "cǎodì", "vi": "bãi cỏ", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "层", "py": "céng", "vi": "tầng, lớp", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "査", "py": "chá", "vi": "tìm, tra cứu", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "差不多", "py": "chàbùduō", "vi": "đại khái, xấp xỉ", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "长", "py": "cháng", "vi": "dài", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "常见", "py": "cháng jiàn", "vi": "thường thấy", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "常用", "py": "cháng yòng", "vi": "thường dùng, thông dụng", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "场", "py": "chǎng", "vi": "sân, bãi, cuộc", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "超过", "py": "chāoguò", "vi": "hơn, vượt qua", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "超市", "py": "chāoshì", "vi": "siêu thị", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "车辆", "py": "chēliàng", "vi": "xe/ phương tiện giao thông", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "称", "py": "chēng", "vi": "gọi, xưng hô", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "成", "py": "chéng", "vi": "thành, hoàn thành", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "成绩", "py": "chéngjì", "vi": "thành tích, thành tựu", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "成为", "py": "chéngwéi", "vi": "trở thành, biến thành", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "重复", "py": "chóngfù", "vi": "lặp lại, trùng lặp", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "重新", "py": "chóngxīn", "vi": "làm lại từ đầu", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "出发", "py": "chūfā", "vi": "xuất phát", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "出国", "py": "chū//guó", "vi": "xuất ngoại, ra nước ngoài", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "出口", "py": "chū kǒu", "vi": "lối ra", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "出门", "py": "chū//mén", "vi": "đi ra ngoài, ra khỏi nhà", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "出生", "py": "chūshēng", "vi": "sinh ra, ra đời", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "出现", "py": "chūxiàn", "vi": "xuất hiện", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "出院", "py": "chū//yuàn", "vi": "xuất viện, ra viện", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "出租", "py": "chū zū", "vi": "cho thuê, cho mướn", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "出租车", "py": "chū zū chē", "vi": "xe cho thuê", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "船", "py": "chuán", "vi": "thuyền, tàu", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "吹", "py": "chuī", "vi": "thổi, hà hơi, sấy", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "春节", "py": "Chūnjié", "vi": "Tết âm lịch, tết Nguyên Đán", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "春天", "py": "chūntiān", "vi": "mùa xuân", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "词", "py": "cí", "vi": "từ", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "词典", "py": "cídiǎn", "vi": "từ điển", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "词语", "py": "cíyǔ", "vi": "từ ngữ", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "从小", "py": "cóngxiǎo", "vi": "từ nhỏ, từ bé", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "答应", "py": "dāying", "vi": "trả lời, đồng ý", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "打工", "py": "dǎ//gōng", "vi": "làm công, làm thêm", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "打算", "py": "dǎ·suàn", "vi": "định; dự toán", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "打印", "py": "dǎyìn", "vi": "in, photo", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大部分", "py": "dàbùfèn", "vi": "đa số, phần lớn", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大大", "py": "dàdà", "vi": "rất, cực kỳ, vượt bậc", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大多数", "py": "dàduōshù", "vi": "đại đa số, phần lớn, số đông", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大海", "py": "dàhǎi", "vi": "biển cả, đại dương", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大家", "py": "dàjiā", "vi": "mọi người", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大量", "py": "dàliàng", "vi": "nhiều, lượng lớn, hàng loạt", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大门", "py": "dàmén", "vi": "cổng, cửa chính", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大人", "py": "dàrén", "vi": "người lớn", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大声", "py": "dà shēng", "vi": "nói to, lớn tiếng", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大小", "py": "dàxiǎo", "vi": "khổ, cỡ", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大衣", "py": "dàyī", "vi": "áo khoác ngoài", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "大自然", "py": "dàzìrán", "vi": "thiên nhiên, giới thiên nhiên", "theme": "HSK2 – Phần 2 (từ 51-100)"}, {"hz": "带", "py": "dài", "vi": "mang theo, đem theo, dẫn", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "带来", "py": "dài·lái", "vi": "đem lại, mang tới", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "单位", "py": "dānwèi", "vi": "đơn vị", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "但", "py": "dàn", "vi": "nhưng", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "但是", "py": "dànshì", "vi": "nhưng mà", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "蛋", "py": "dàn", "vi": "trứng", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "当", "py": "dāng", "vi": "làm, đảm nhiệm", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "当时", "py": "dāngshí", "vi": "lúc đó, khi đó", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "倒", "py": "dǎo", "vi": "ngã, đổ", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "到处", "py": "dàochù", "vi": "khắp nơi, mọi nơi", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "倒", "py": "dào", "vi": "rót, đổ", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "道", "py": "dào", "vi": "con đường, đường", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "道理", "py": "dào·lǐ", "vi": "đạo lý", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "道路", "py": "dàolù", "vi": "đường, đường phố", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "得", "py": "de", "vi": "biểu thị khả năng, sự có thể", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "得出", "py": "déchū", "vi": "thu được, đạt được", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "的话", "py": "dehuà", "vi": "nếu….", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "得", "py": "dé", "vi": "được, nhận được", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "灯", "py": "dēng", "vi": "đèn", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "等", "py": "děng", "vi": "trợ từ biểu thị sự liệt kê", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "等到", "py": "děngdào", "vi": "đến lúc, đến khi", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "等于", "py": "děngyú", "vi": "bằng, là", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "低", "py": "dī", "vi": "thấp", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "地球", "py": "dìqiú", "vi": "Trái Đất, địa cầu", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "地铁", "py": "dìtiě", "vi": "tàu điện ngầm", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "地铁站", "py": "dìtiězhàn", "vi": "ga tàu điện ngầm", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "点头", "py": "diǎntóu", "vi": "gật đầu", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "店", "py": "diàn", "vi": "tiệm, quán, cửa hàng", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "掉", "py": "diào", "vi": "rơi, rớt, mất", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "东北", "py": "dōngběi", "vi": "Đông Bắc", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "东方", "py": "dōngfāng", "vi": "phương Đông", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "东南", "py": "dōngnán", "vi": "đông nam", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "冬天", "py": "dōngtiān", "vi": "mùa đông", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "懂", "py": "dǒng", "vi": "hiểu", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "懂得", "py": "dǒngde", "vi": "hiểu được", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "动物", "py": "dòngwù", "vi": "động vật", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "动物园", "py": "dòngwùyuán", "vi": "vườn bách thú, sở thú", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "读音", "py": "dúyīn", "vi": "cách đọc, âm đọc", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "度", "py": "dù", "vi": "độ", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "短", "py": "duǎn", "vi": "ngắn", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "短信", "py": "duǎnxìn", "vi": "tin nhắn", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "段", "py": "duàn", "vi": "đoạn, quãng, khúc", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "队", "py": "duì", "vi": "đội, nhóm", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "队长", "py": "duì zhǎng", "vi": "đội trưởng, nhóm trưởng", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "对", "py": "duì", "vi": "đối với, đối đãi", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "对话", "py": "duìhuà", "vi": "đối thoại, hội thoại", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "对面", "py": "duìmiàn", "vi": "đối diện", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "多", "py": "duō", "vi": "bao nhiêu, to nhường nào", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "多久", "py": "duōjiǔ", "vi": "bao lâu", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "多么", "py": "duōme", "vi": "bao nhiêu, bao xa", "theme": "HSK2 – Phần 3 (từ 101-150)"}, {"hz": "多数", "py": "duōshù", "vi": "đa số, phần đông, số nhiều", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "多云", "py": "duōyún", "vi": "nhiều mây", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "而且", "py": "érqiě", "vi": "mà còn, với lại, hơn nữa", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "发", "py": "fā", "vi": "phát, gửi", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "饭馆", "py": "fànguǎn", "vi": "cửa hàng ăn, tiệm cơm", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "发现", "py": "fāxiàn", "vi": "phát hiện", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "方便", "py": "fāngbiàn", "vi": "thuận tiện", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "方便面", "py": "fāngbiànmiàn", "vi": "mì ăn liền, mì tôm", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "方法", "py": "fāngfǎ", "vi": "phương pháp, cách", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "方面", "py": "fāngmiàn", "vi": "phương diện, khía cạnh", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "方向", "py": "fāngxiàng", "vi": "phương hướng", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "放下", "py": "fàngxià", "vi": "đặt xuống, thả xuống", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "放心", "py": "fàng//xīn", "vi": "yên tâm", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "分", "py": "fēn", "vi": "phân, chia", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "分开", "py": "fēn//kāi", "vi": "xa cách, tách biệt", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "分数", "py": "fēnshù", "vi": "điểm số", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "分钟", "py": "fēnzhōng", "vi": "phút", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "份", "py": "fèn", "vi": "phần", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "封", "py": "fēng", "vi": "phong, bìa, lá, bức", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "服务", "py": "fúwù", "vi": "phục vụ", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "复习", "py": "fùxí", "vi": "ôn tập", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "该", "py": "gāi", "vi": "nên", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "改", "py": "gǎi", "vi": "đổi, thay đổi, sửa", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "改变", "py": "gǎibiàn", "vi": "biến đổi, thay đổi", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "干杯", "py": "gān//bēi", "vi": "cạn ly, cạn chén", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "感到", "py": "gǎndào", "vi": "cảm thấy, thấy", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "感动", "py": "gǎndòng", "vi": "cảm động", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "感觉", "py": "gǎnjué", "vi": "cảm thấy; cảm nhận", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "感谢", "py": "gǎnxiè", "vi": "cảm ơn; lời cảm ơn", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "干活儿", "py": "gàn//huór", "vi": "làm việc nặng, lao động", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "刚", "py": "gāng", "vi": "vừa, vừa mới, chỉ mới", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "刚才", "py": "gāngcái", "vi": "vừa nãy, hồi nãy", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "刚刚", "py": "gānggāng", "vi": "vừa, vừa hay, vừa vặn", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "高级", "py": "gāojí", "vi": "cao cấp", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "高中", "py": "gāozhōng", "vi": "cấp III", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "个子", "py": "gèzi", "vi": "vóc dáng, vóc người", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "更", "py": "gèng", "vi": "càng, thêm, hơn nữa", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "公共汽车", "py": "gōnggòng qìchē", "vi": "xe buýt công cộng", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "公交车", "py": "gōngjiāochē", "vi": "xe buýt công cộng", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "公斤", "py": "gōngjīn", "vi": "ki-lô-gram", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "公里", "py": "gōnglǐ", "vi": "ki-lô-mét", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "公路", "py": "gōnglù", "vi": "đường cái, quốc lộ", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "公平", "py": "gōngpíng", "vi": "công bằng", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "公司", "py": "gōngsī", "vi": "công ty", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "公园", "py": "gōngyuán", "vi": "công viên", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "狗", "py": "gǒu", "vi": "chó, con chó", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "够", "py": "gòu", "vi": "đủ, đạt", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "故事", "py": "gùshì", "vi": "truyện, câu chuyện", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "故意", "py": "gùyì", "vi": "cố ý, cố tình", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "顾客", "py": "gùkè", "vi": "khách hàng", "theme": "HSK2 – Phần 4 (từ 151-200)"}, {"hz": "关机", "py": "guānjī", "vi": "tắt máy điện thoại", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "关心", "py": "guānxīn", "vi": "quan tâm", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "观点", "py": "guāndiǎn", "vi": "quan điểm", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "广场", "py": "guǎngchǎng", "vi": "quảng trường", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "广告", "py": "guǎnggào", "vi": "quảng cáo", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "国际", "py": "guójì", "vi": "quốc tế", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "过来", "py": "guò·lái", "vi": "đến, qua đây", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "过年", "py": "guònián", "vi": "ăn Tết, đón Tết", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "过去", "py": "guòqù", "vi": "qua đó (rời xa chủ thể nói)", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "过", "py": "guò", "vi": "đã, từng", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "海", "py": "hǎi", "vi": "biển", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "海边", "py": "hǎi biān", "vi": "bờ biển", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "喊", "py": "hǎn", "vi": "kêu, gọi", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "好", "py": "hǎo", "vi": "rất,quá, …", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "好处", "py": "hǎochù", "vi": "điểm tốt, có ích", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "好多", "py": "hǎoduō", "vi": "rất nhiều", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "好久", "py": "hǎojiǔ", "vi": "rất lâu", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "好人", "py": "hǎorén", "vi": "người tốt", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "好事", "py": "hǎoshì", "vi": "chuyện tốt", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "好像", "py": "hǎoxiàng", "vi": "hình như", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "合适", "py": "héshì", "vi": "hợp, phù hợp", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "河", "py": "hé", "vi": "sông", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "黒", "py": "hēi", "vi": "đen", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "黑板", "py": "hēibǎn", "vi": "bảng", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "黑色", "py": "hēisè", "vi": "màu đen", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "红", "py": "hóng", "vi": "đỏ", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "红色", "py": "hóngsè", "vi": "màu đỏ", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "后来", "py": "hòulái", "vi": "sau này", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "忽然", "py": "hūrán", "vi": "đột nhiên", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "湖", "py": "hú", "vi": "hồ", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "护照", "py": "hùzhào", "vi": "hộ chiếu", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "花", "py": "huā", "vi": "tiêu, dùng (tiền, thời gian)", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "花园", "py": "huāyuán", "vi": "vườn hoa", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "画", "py": "huà", "vi": "vẽ", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "画家", "py": "huàjiā", "vi": "họa sĩ", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "画儿", "py": "huàr", "vi": "bức tranh", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "坏处", "py": "huàichù", "vi": "điểm xấu, có hại", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "坏人", "py": "huàirén", "vi": "người xấu", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "欢迎", "py": "huānyíng", "vi": "hoan nghênh", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "换", "py": "huàn", "vi": "đổi", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "黄", "py": "huáng", "vi": "vàng", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "黄色", "py": "huángsè", "vi": "màu vàng", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "回", "py": "huí", "vi": "lần, hồi", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "回国", "py": "huí guó", "vi": "về nước", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "会", "py": "huì", "vi": "hội", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "活动", "py": "huódòng", "vi": "hoạt động", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "或", "py": "huò", "vi": "hoặc, hay là", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "或者", "py": "huòzhě", "vi": "hoặc là", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "机会", "py": "jī·huì", "vi": "cơ hội", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "鸡", "py": "jī", "vi": "gà", "theme": "HSK2 – Phần 5 (từ 201-250)"}, {"hz": "级", "py": "jí", "vi": "cấp, bậc, đẳng cấp", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "急", "py": "jí", "vi": "vội", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "计划", "py": "jìhuà", "vi": "dự định, kế hoạch", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "计算机", "py": "jìsuànjī", "vi": "máy tính", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "加", "py": "jiā", "vi": "thêm", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "加油", "py": "jiāyóu", "vi": "cố lên", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "家(科学家)", "py": "jiā", "vi": "nhà (còn dùng trong 科学家 kēxuéjiā: nhà khoa học)", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "家庭", "py": "jiātíng", "vi": "gia đình", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "家长", "py": "jiāzhǎng", "vi": "phụ huynh, người giám hộ", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "假", "py": "jiǎ", "vi": "giả", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "假期", "py": "jiàqī", "vi": "kì nghỉ, thời gian nghỉ", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "检查", "py": "jiǎnchá", "vi": "kiểm tra", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "见到", "py": "jiàndào", "vi": "nhìn thấy, trông thấy", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "见过", "py": "jiànguò", "vi": "từng gặp, từng thấy", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "件", "py": "jiàn", "vi": "bộ, câu (chuyện),…", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "健康", "py": "jiànkāng", "vi": "mạnh khỏe", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "讲", "py": "jiǎng", "vi": "giảng, kể, nói", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "讲话", "py": "jiǎng//huà", "vi": "nói chuyện, kể chuyện", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "交", "py": "jiāo", "vi": "giao, nộp", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "交给", "py": "jiāo gěi", "vi": "giao cho…", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "交朋友", "py": "jiāo péngyǒu", "vi": "kết bạn", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "交通", "py": "jiāotōng", "vi": "giao thông", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "角", "py": "jiǎo", "vi": "góc, cạnh", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "角度", "py": "jiǎodù", "vi": "phía, góc độ, quan điểm", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "饺子", "py": "jiǎozi", "vi": "bánh chẻo, sủi cảo", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "脚", "py": "jiǎo", "vi": "chân", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "叫作", "py": "jiàozuò", "vi": "(được) gọi là…", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "教师", "py": "jiàoshī", "vi": "giáo sư, giáo viên", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "教室", "py": "jiàoshì", "vi": "phòng học, giảng đường", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "教学", "py": "jiàoxué", "vi": "dạy học", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "教育", "py": "jiàoyù", "vi": "giáo dục", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "接", "py": "jiē", "vi": "đón, đỡ, lấy, nhận", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "接到", "py": "jiēdào", "vi": "nhận được", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "接受", "py": "jiēshòu", "vi": "chấp nhận", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "接下来", "py": "jiē·xià·lái", "vi": "tiếp theo", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "接着", "py": "jiēzhe", "vi": "tiếp, tiếp theo, tiếp tục", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "街", "py": "jiē", "vi": "đường phố", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "节", "py": "jié", "vi": "ngày (lễ, tết)", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "节目", "py": "jiémù", "vi": "tiết mục", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "节日", "py": "jiérì", "vi": "ngày lễ", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "结果", "py": "jiéguǒ", "vi": "kết quả", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "借", "py": "jiè", "vi": "mượn", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "斤", "py": "jīn", "vi": "cân (1/2kg)", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "今后", "py": "jīnhòu", "vi": "sau này, từ này về sau", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "进入", "py": "jìnrù", "vi": "nhập, sát nhập, vào,…", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "进行", "py": "jìnxíng", "vi": "tiến hành, làm", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "近", "py": "jìn", "vi": "gần", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "经常", "py": "jīngcháng", "vi": "thường xuyên", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "经过", "py": "jīngguò", "vi": "từng trải, trải qua", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "经理", "py": "jīnglǐ", "vi": "giám đốc", "theme": "HSK2 – Phần 6 (từ 251-300)"}, {"hz": "酒", "py": "jiǔ", "vi": "rượu", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "酒店", "py": "jiǔdiàn", "vi": "nhà nghỉ", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "就要", "py": "jiùyào", "vi": "sẽ, sẽ đến, sắp", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "举", "py": "jǔ", "vi": "giơ, giương cao", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "举手", "py": "jǔshǒu", "vi": "giơ tay", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "举行", "py": "jǔxíng", "vi": "tổ chức, tiến hành", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "句", "py": "jù", "vi": "câu", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "句子", "py": "jùzi", "vi": "câu", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "卡", "py": "kǎ", "vi": "thẻ, vé", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "开机", "py": "kāijī", "vi": "mở máy", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "开心", "py": "kāixīn", "vi": "vui vẻ", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "开学", "py": "kāixué", "vi": "khai giảng, nhập học", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "看法", "py": "kàn·fǎ", "vi": "cách nhìn", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "考生", "py": "kǎoshēng", "vi": "thí sinh", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "靠", "py": "kào", "vi": "dựa, dựa vào", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "科", "py": "kē", "vi": "môn học, môn, khoa", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "科学", "py": "kēxué", "vi": "khoa học, có tính khoa học", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "可爱", "py": "kěài", "vi": "đáng yêu, dễ thương", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "可能", "py": "kěnéng", "vi": "khả năng", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "可怕", "py": "kěpà", "vi": "đáng sợ", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "可是", "py": "kěshì", "vi": "nhưng mà", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "可以", "py": "kěyǐ", "vi": "có thể", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "刻", "py": "kè", "vi": "15 phút", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "克", "py": "kè", "vi": "gam (đơn vị đo lường)", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "客人", "py": "kè·rén", "vi": "khách", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "课堂", "py": "kètáng", "vi": "tại lớp, trong lớp", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "空气", "py": "kōngqì", "vi": "không khí", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "哭", "py": "kū", "vi": "khóc", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "快餐", "py": "kuàicān", "vi": "bữa ăn nhanh", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "快点儿", "py": "kuài diǎnr", "vi": "nhanh lên", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "快乐", "py": "kuàilè", "vi": "vui vẻ", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "快要", "py": "kuàiyào", "vi": "sắp phải", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "筷子", "py": "kuài zi", "vi": "đũa", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "拉", "py": "lā", "vi": "kéo, lôi", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "来自", "py": "láizì", "vi": "đến từ…", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "蓝", "py": "lán", "vi": "xanh lam, xanh da trời", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "蓝色", "py": "lánsè", "vi": "màu xanh lam", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "篮球", "py": "lánqiú", "vi": "bóng rổ", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "老", "py": "lǎo", "vi": "hay, thường", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "老", "py": "lǎo", "vi": "xưng hô thân mật với người kém tuổi (dùng cho nam)", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "老年", "py": "lǎonián", "vi": "tuổi già", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "老朋友", "py": "lǎo péngyǒu", "vi": "bạn cũ", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "老是", "py": "lǎo·shì", "vi": "hay, thường (tiêu cực)", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "离", "py": "lí", "vi": "cách", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "离开", "py": "líkāi", "vi": "rời khỏi", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "礼物", "py": "lǐwù", "vi": "lễ vật, quà", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "里头", "py": "lǐtou", "vi": "bên trong", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "理想", "py": "lǐxiǎng", "vi": "ước mơ, lý tưởng", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "例如", "py": "lìrú", "vi": "ví dụ", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "例子", "py": "lìzi", "vi": "ví dụ", "theme": "HSK2 – Phần 7 (từ 301-350)"}, {"hz": "脸", "py": "liǎn", "vi": "mặt", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "练", "py": "liàn", "vi": "luyện", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "练习", "py": "liànxí", "vi": "luyện tập", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "凉", "py": "liáng", "vi": "mát", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "凉快", "py": "liángkuài", "vi": "mát mẻ, dễ chịu", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "两", "py": "liǎng", "vi": "hai", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "亮", "py": "liàng", "vi": "sáng", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "辆", "py": "liàng", "vi": "chiếc, cái (xe)", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "零下", "py": "líng xià", "vi": "âm độ, dưới 0 độ", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "留", "py": "liú", "vi": "giữ lại, lưu lại, để lại", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "留下", "py": "liúxià", "vi": "ở lại, để lại", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "留学生", "py": "liúxuéshēng", "vi": "du học sinh", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "流", "py": "liú", "vi": "chảy, trôi", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "流利", "py": "liúlì", "vi": "trôi chảy, thuần thục", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "流行", "py": "liúxíng", "vi": "phổ biến", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "路边", "py": "lù biān", "vi": "vệ đường, lề đường", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "旅客", "py": "lǚkè", "vi": "khách du lịch", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "旅行", "py": "lǚxíng", "vi": "du lịch", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "旅游", "py": "lǚyóu", "vi": "du lịch", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "绿", "py": "lǜ", "vi": "xanh lá", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "绿色", "py": "lǜsè", "vi": "màu xanh lá cây", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "卖", "py": "mài", "vi": "bán", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "满", "py": "mǎn", "vi": "đầy, tràn", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "满意", "py": "mǎnyì", "vi": "vừa ý, mãn nguyện", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "猫", "py": "māo", "vi": "mèo", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "米", "py": "mǐ", "vi": "mét", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "面’", "py": "miàn", "vi": "mặt (người, đồ vật), nét mặt", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "面²", "py": "miàn", "vi": "mặt, nét mặt, phương hướng", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "面前", "py": "miànqián", "vi": "trước mặt", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "名", "py": "míng", "vi": "vị", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "名称", "py": "míngchēng", "vi": "tên gọi, tên", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "名单", "py": "míngdān", "vi": "danh sách", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "明星", "py": "míngxīng", "vi": "người nổi tiếng (ca sĩ, nghệ sĩ)", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "目的", "py": "mùdì", "vi": "mục đích", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "拿出", "py": "náchū", "vi": "mang ra, lấy ra", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "拿到", "py": "nádào", "vi": "lấy được", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "那", "py": "nà", "vi": "vậy, còn", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "那会儿", "py": "nàhuìr", "vi": "lúc ấy, khi đó", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "那么", "py": "nàme", "vi": "vậy thì, đến vậy, như thế", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "那时候那时", "py": "nà shíhòu nà shí", "vi": "lúc đó, khi đó", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "那样", "py": "nàyàng", "vi": "như vậy", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "南方", "py": "nánfāng", "vi": "miền Nam, phương Nam", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "难过", "py": "nánguò", "vi": "buồn bã", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "难看", "py": "nánkàn", "vi": "xấu xí, không hay", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "难受", "py": "nánshòu", "vi": "khó chịu", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "难题", "py": "nántí", "vi": "vấn đề khó, nan giải", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "难听", "py": "nántīng", "vi": "khó nghe", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "能够", "py": "nénggòu", "vi": "có thể, có khả năng", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "年级", "py": "niánjí", "vi": "lớp", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "年轻", "py": "niánqīng", "vi": "trẻ trung, trẻ tuổi", "theme": "HSK2 – Phần 8 (từ 351-400)"}, {"hz": "乌", "py": "wū", "vi": "đen, tối", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "弄", "py": "nòng", "vi": "làm, cầm, tìm cách,…", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "努力", "py": "nǔlì", "vi": "nỗ lực, cố gắng", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "爬山", "py": "pá shān", "vi": "leo núi", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "爬", "py": "pá", "vi": "leo, trèo, bò", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "怕", "py": "pà", "vi": "sợ", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "排", "py": "pái", "vi": "hàng", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "排队", "py": "páiduì", "vi": "xếp hàng", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "排球", "py": "páiqiú", "vi": "bóng chuyền", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "碰", "py": "pèng", "vi": "động, chạm", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "碰到", "py": "pèngdào", "vi": "chạm phải, động đến, gặp", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "碰见", "py": "pèngjiàn", "vi": "gặp, tình cờ gặp", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "篇", "py": "piān", "vi": "bài", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "便宜", "py": "piányi", "vi": "tiện lợi, rẻ; được lợi", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "片", "py": "piàn", "vi": "miếng, tấm, mảnh", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "漂亮", "py": "piàoliàng", "vi": "đẹp, xinh đẹp", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "平", "py": "píng", "vi": "bằng phẳng, phẳng phiu", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "平安", "py": "píng’ān", "vi": "bình an, yên ổn", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "平常", "py": "píngcháng", "vi": "bình thường, giản dị", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "平等", "py": "píngděng", "vi": "bình đẳng, công bằng", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "平时", "py": "píngshí", "vi": "bình thường, lúc thường", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "瓶", "py": "píng", "vi": "bình, lọ, hũ", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "瓶子", "py": "píngzi", "vi": "cái lọ, cái bình, cái chai", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "普通", "py": "pǔtōng", "vi": "phổ thông, bình thường", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "普通话", "py": "pǔtōnghuà", "vi": "tiếng phổ thông", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "其他", "py": "qítā", "vi": "cái khác, người khác", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "其中", "py": "qízhōng", "vi": "trong ( 1 tập thể/cái gì…)đó", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "骑", "py": "qí", "vi": "cưỡi/ đi, đạp (xe)", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "骑车", "py": "qí chē", "vi": "đạp xe", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "起飞", "py": "qǐfēi", "vi": "cất cánh", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "气", "py": "qì", "vi": "khí, hơi", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "气温", "py": "qìwēn", "vi": "nhiệt độ", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "千", "py": "qiān", "vi": "nghìn", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "千克", "py": "qiānkè", "vi": "1000 gram (1kg)", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "前年", "py": "qiánnián", "vi": "năm trước", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "墙", "py": "qiáng", "vi": "tường", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "青年", "py": "qīngnián", "vi": "thanh niên, bạn trẻ", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "青少年", "py": "qīng-shàonián", "vi": "thanh thiếu niên", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "轻", "py": "qīng", "vi": "nhẹ", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "清楚", "py": "qīngchǔ", "vi": "rõ ràng, minh bạch", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "晴", "py": "qíng", "vi": "trong, quang đãng", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "晴天", "py": "qíngtiān", "vi": "trời trong, quang đãng", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "请客", "py": "qǐngkè", "vi": "mời khách", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "请求", "py": "qǐngqiú", "vi": "thỉnh cẩu", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "秋天", "py": "qiūtiān", "vi": "mùa thu", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "求", "py": "qiú", "vi": "thỉnh cầu, yêu cầu, xin", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "球场", "py": "qiúchǎng", "vi": "sân bóng", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "球队", "py": "qiúduì", "vi": "đội bóng", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "球鞋", "py": "qiúxié", "vi": "giầy đá bóng, giầy thể thao", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "取", "py": "qǔ", "vi": "lấy", "theme": "HSK2 – Phần 9 (từ 401-450)"}, {"hz": "取得", "py": "qǔdé", "vi": "lấy được, đạt được", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "全", "py": "quán", "vi": "đầy đủ, tất cả", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "全部", "py": "quánbù", "vi": "toàn bộ", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "全国", "py": "quánguó", "vi": "toàn quốc", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "全家", "py": "quánjiā", "vi": "cả gia đình", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "全年", "py": "quánnián", "vi": "cả năm", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "全身", "py": "quánshēn", "vi": "toàn thân", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "全体", "py": "quántǐ", "vi": "toàn thể", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "然后", "py": "ránhòu", "vi": "sau đó", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "让", "py": "ràng", "vi": "để, làm cho, khiến cho", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "热情", "py": "rèqíng", "vi": "nhiệt tình", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "人口", "py": "rénkǒu", "vi": "nhân khẩu, dân số", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "人们", "py": "rénmen", "vi": "mọi người", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "人数", "py": "rénshù", "vi": "sĩ số, lượng người", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "认为", "py": "rènwéi", "vi": "cho rằng", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "日报", "py": "rìbào", "vi": "nhật báo, báo ra hàng ngày", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "日子", "py": "rìzi", "vi": "ngày", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "如果", "py": "rúguǒ", "vi": "nếu như", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "入口", "py": "rù //kǒu", "vi": "lối đi vào", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "商量", "py": "shāngliáng", "vi": "thương lượng, trao đổi", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "商人", "py": "shāngrén", "vi": "doanh nhân", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "上周", "py": "shàng zhōu", "vi": "tuần trước", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "少数", "py": "shǎoshù", "vi": "thiểu số, số ít", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "少年", "py": "shàonián", "vi": "thiếu niên", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "身边", "py": "shēnbiān", "vi": "bên cạnh, ngay cạnh", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "什么样", "py": "shénmeyàng", "vi": "như thế nào?", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "生", "py": "shēng", "vi": "sinh sản, sinh tồn", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "生词", "py": "shēngcí", "vi": "từ mới", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "生活", "py": "shēnghuó", "vi": "cuộc sống; sống", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "声音", "py": "shēngyīn", "vi": "âm thanh, giọng nói", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "省", "py": "shěng", "vi": "tỉnh", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "省", "py": "shěng", "vi": "tiết kiệm, bỏ bớt, giảm bớt", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "十分", "py": "shífēn", "vi": "rất, hết sức, vô cùng", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "实际", "py": "shíjì", "vi": "thực tế, thực tại", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "实习", "py": "shíxí", "vi": "thực tập", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "实现", "py": "shíxiàn", "vi": "thực hiện, hiên", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "实在", "py": "shízài", "vi": "thật sự, thật là", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "食物", "py": "shíwù", "vi": "đồ ăn", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "使用", "py": "shǐyòng", "vi": "sử dụng", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "市", "py": "shì", "vi": "thành thị, thành phố, chợ", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "市长", "py": "shìzhǎng", "vi": "thị trưởng", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "事情", "py": "shì qíng", "vi": "sự tình, sự việc", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "收", "py": "shōu", "vi": "thu dọn; nhận lấy, đạt được…", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "收到", "py": "shōudào", "vi": "nhận được (mặt vật chất)", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "收入", "py": "shōurù", "vi": "thu nhập", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "手表", "py": "shǒubiǎo", "vi": "đồng hồ", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "受到", "py": "shòudào", "vi": "nhận lấy, nhận được", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "舒服", "py": "shūfú", "vi": "dễ chịu, thoải mái", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "熟", "py": "shú", "vi": "/ shóu chín; quen, thân", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "数", "py": "shù", "vi": "con số, số", "theme": "HSK2 – Phần 10 (từ 451-500)"}, {"hz": "数字", "py": "shùzì", "vi": "con số", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "水平", "py": "shuǐpíng", "vi": "trình độ", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "顺利", "py": "shùnlì", "vi": "thuận lợi", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "说明", "py": "shuōmíng", "vi": "nói rõ", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "司机", "py": "sījī", "vi": "tài xế", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "送到", "py": "sòngdào", "vi": "gửi đi, tặng đi", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "送给", "py": "sòng gěi", "vi": "gửi cho, tặng cho", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "算", "py": "suàn", "vi": "tính", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "虽然", "py": "suīrán", "vi": "mặc dù", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "随便", "py": "suíbiàn", "vi": "tùy tiện, tùy", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "随时", "py": "suíshí", "vi": "bất cứ lúc nào", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "所以", "py": "suǒyǐ", "vi": "vậy nên, thế nên", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "所有", "py": "suǒyǒu", "vi": "tất cả", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "它", "py": "tā", "vi": "nó, con", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "它们", "py": "tāmen", "vi": "bọn nó, chúng nó", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "太太", "py": "tàitài", "vi": "quý bà, quý cô", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "太阳", "py": "tài·yáng", "vi": "mặt trời", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "讨论", "py": "tǎolùn", "vi": "thảo luận", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "态度", "py": "tài·dù", "vi": "thái độ", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "套", "py": "tào", "vi": "bộ", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "特别", "py": "tèbié", "vi": "đặc biệt, vô cùng", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "特点", "py": "tèdiǎn", "vi": "điểm， đặc biệt", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "疼", "py": "téng", "vi": "đau, nhức", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "提", "py": "tí", "vi": "xách, nhấc", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "提出", "py": "tíchū", "vi": "đưa ra", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "提到", "py": "tídào", "vi": "đề cập, nhắc đến", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "提高", "py": "tígāo", "vi": "đề cao, nâng cao", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "题", "py": "tí", "vi": "đề, đề bài", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "体育", "py": "tǐyù", "vi": "thể dục", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "体育场", "py": "tǐyùchǎng", "vi": "sân vận động", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "体育馆", "py": "tǐyùguǎn", "vi": "cung thể thao", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "天上", "py": "tiānshàng", "vi": "bầu trời, không trung", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "条", "py": "tiáo", "vi": "cái, chiếc", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "条件", "py": "tiáojiàn", "vi": "điều kiện", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "听讲", "py": "tīngjiǎng", "vi": "nghe giảng", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "听说", "py": "tīngshuō", "vi": "nghe nói", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "停", "py": "tíng", "vi": "ngừng, ngưng, mất", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "停车", "py": "tíngchē", "vi": "dừng xe, đỗ xe", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "停车场", "py": "tíngchēchǎng", "vi": "bãi đỗ xe", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "挺", "py": "tǐng", "vi": "rất", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "挺好", "py": "tǐng hǎo", "vi": "rất tốt, khá tốt", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "通", "py": "tōng", "vi": "thông, thông suốt", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "通过", "py": "tōngguò", "vi": "thông qua, trải qua", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "通知", "py": "tōngzhī", "vi": "thông báo", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "同时", "py": "tóngshí", "vi": "đồng thời", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "同事", "py": "tóngshì", "vi": "đồng nghiệp", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "同样", "py": "tóngyàng", "vi": "giống nhau, đều là", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "头", "py": "tóu", "vi": "đầu", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "头发", "py": "tóufà", "vi": "tóc", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "图片", "py": "túpiàn", "vi": "tranh ảnh", "theme": "HSK2 – Phần 11 (từ 501-550)"}, {"hz": "推", "py": "tuī", "vi": "đẩy, đùn", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "腿", "py": "tuǐ", "vi": "chân", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "外地", "py": "wàidì", "vi": "nơi khác, vùng khác", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "外卖", "py": "wàimài", "vi": "đồ bán bên ngoài", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "完", "py": "wán", "vi": "hết, xong", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "完成", "py": "wánchéng", "vi": "hoàn thành", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "完全", "py": "wánquán", "vi": "đầy đủ, hoàn toàn", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "晚安", "py": "wǎn’ān", "vi": "chúc ngủ ngon", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "晚报", "py": "wǎnbào", "vi": "báo chiều", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "晚餐", "py": "wǎncān", "vi": "bữa tối", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "晚会", "py": "wǎnhuì", "vi": "dạ hội, đêm liên hoan", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "碗", "py": "wǎn", "vi": "bát, chén", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "万", "py": "wàn", "vi": "vạn, mười nghìn", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "网", "py": "wǎng", "vi": "lưới; mạng (Internet)", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "网球", "py": "wǎngqiú", "vi": "quần vợt, tennis", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "网站", "py": "wǎngzhàn", "vi": "website", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "往", "py": "wǎng", "vi": "đi, đến, tới, hướng", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "为", "py": "wéi", "vi": "vì", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "为什么", "py": "wèi shénme", "vi": "tại sao, vì sao", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "位", "py": "wèi", "vi": "vị này", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "味道", "py": "wèi·dào", "vi": "mùi vị", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "喂", "py": "wèi", "vi": "alo", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "温度", "py": "wēndù", "vi": "nhiệt độ", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "闻", "py": "wén", "vi": "ngửi", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "问路", "py": "wènlù", "vi": "hỏi đường", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "问题", "py": "wèntí", "vi": "vấn đề, câu hỏi", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "午餐", "py": "wǔcān", "vi": "cơm trưa", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "午睡", "py": "wǔshuì", "vi": "giấc ngủ trưa", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "西北", "py": "xīběi", "vi": "tây bắc", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "西餐", "py": "xīcān", "vi": "đồ ăn Tây", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "西方", "py": "xīfāng", "vi": "phương Tây", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "西南", "py": "xīnán", "vi": "tây nam", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "西医", "py": "xīyī", "vi": "Tây y, y học phương Tây", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "习惯", "py": "xíguàn", "vi": "thói quen", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "洗衣机", "py": "xǐyījī", "vi": "máy giặt", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "洗澡", "py": "xǐzǎo", "vi": "tắm, tắm rửa", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "下", "py": "xià", "vi": "cái, lần", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "下雪", "py": "xià xuě", "vi": "tuyết rơi", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "下周", "py": "xià zhōu", "vi": "tuần sau", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "夏天", "py": "xiàtiān", "vi": "mùa hè", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "相同", "py": "xiāngtóng", "vi": "tương đồng, giống nhau", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "相信", "py": "xiāngxìn", "vi": "tin tưởng", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "响", "py": "xiǎng", "vi": "vang, vang lên, kêu lên", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "想到", "py": "xiǎngdào", "vi": "nghĩ đến, nghĩ tới", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "想法", "py": "xiǎng·fǎ", "vi": "suy nghĩ, phương pháp", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "想起", "py": "xiǎngqǐ", "vi": "nhớ ra", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "向", "py": "xiàng", "vi": "hướng, tới", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "相机", "py": "xiàngjī", "vi": "máy chụp hình", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "像", "py": "xiàng", "vi": "giống", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "小", "py": "Xiǎo", "vi": "Tiểu", "theme": "HSK2 – Phần 12 (từ 551-600)"}, {"hz": "小声", "py": "xiǎo shēng", "vi": "nhỏ tiếng, nói nhỏ", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "小时候", "py": "xiǎoshíhòu", "vi": "lúc nhỏ", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "小说", "py": "xiǎoshuō", "vi": "tiểu thuyết", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "小心", "py": "xiǎoxīn", "vi": "cẩn thận", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "小组", "py": "xiǎozǔ", "vi": "tổ, nhóm nhỏ", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "校园", "py": "xiàoyuán", "vi": "vườn trường", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "校长", "py": "xiàozhǎng", "vi": "hiệu trưởng", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "笑话", "py": "xiàohua", "vi": "cười nhạo, chê cười", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "笑话儿", "py": "xiàohuar", "vi": "truyện cười", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "鞋", "py": "xié", "vi": "giày", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "心里", "py": "xīn·lǐ", "vi": "trong lòng", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "心情", "py": "xīnqíng", "vi": "tâm tình, tâm trạng", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "心中", "py": "xīnzhōng", "vi": "trong lòng", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "新闻", "py": "xīnwén", "vi": "tin tức, bản tin", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "信", "py": "xìn", "vi": "thư", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "信号", "py": "xìnhào", "vi": "tín hiệu", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "信息", "py": "xìnxī", "vi": "thông tin, tin tức", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "信心", "py": "xìnxīn", "vi": "lòng tin, sự tin tưởng", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "信用卡", "py": "xìnyòngkǎ", "vi": "thẻ tín dụng", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "星星", "py": "xīngxīng", "vi": "ngôi sao", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "行动", "py": "xíngdòng", "vi": "hành động", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "行人", "py": "xíngrén", "vi": "người đi đường", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "行为", "py": "xíngwéi", "vi": "hành vi, hành động", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "姓", "py": "xìng", "vi": "họ", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "姓名", "py": "xìngmíng", "vi": "họ tên", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "休假", "py": "xiūjià", "vi": "nghỉ phép", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "许多", "py": "xǔduō", "vi": "rất nhiều, nhiều", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "选", "py": "xuǎn", "vi": "chọn", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "学期", "py": "xuéqī", "vi": "học kỳ", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "雪", "py": "xuě", "vi": "tuyết", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "颜色", "py": "yánsè", "vi": "màu sắc", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "眼", "py": "yǎn", "vi": "mắt", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "眼睛", "py": "yǎnjing", "vi": "mắt", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "养", "py": "yǎng", "vi": "dưỡng, nuôi", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "样子", "py": "yàngzi", "vi": "dáng vẻ, kiểu dáng", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "要求", "py": "yāoqiú", "vi": "yêu cầu", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "药", "py": "yào", "vi": "thuốc", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "药店", "py": "yàodiàn", "vi": "tiệm thuốc, cửa hàng thuốc", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "药片", "py": "yàopiàn", "vi": "viên thuốc", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "药水", "py": "yàoshuǐ", "vi": "thuốc nước", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "也许", "py": "yěxǔ", "vi": "cũng có thể, may ra", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "夜", "py": "yè", "vi": "đêm, ban đêm", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "夜里", "py": "yè·lǐ", "vi": "giữa đêm", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "一部分", "py": "yī bùfèn", "vi": "một bộ phận, một phần", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "一定", "py": "yīdìng", "vi": "nhất định", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "一共", "py": "yīgòng", "vi": "tổng cộng", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "一会儿", "py": "yīhuìr", "vi": "một lúc, một lát", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "一路平安", "py": "yīlù-píng’ān", "vi": "thượng lộ bình an", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "一路顺风", "py": "yīlù-shùnfēng", "vi": "thuận buồm xuôi gió", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "已经", "py": "yǐjīng", "vi": "đã, từng", "theme": "HSK2 – Phần 13 (từ 601-650)"}, {"hz": "以后", "py": "yǐhòu", "vi": "sau này", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "以前", "py": "yǐqián", "vi": "trước kia, trước đây", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "以上", "py": "yǐshàng", "vi": "trở lên, phía trên", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "以外", "py": "yǐwài", "vi": "ngoài ra, ngoài đó", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "以为", "py": "yǐwéi", "vi": "cho rằng", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "以下", "py": "yǐxià", "vi": "dưới, trở xuống", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "椅子", "py": "yǐzi", "vi": "ghế tựa, ghế dựa", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "一般", "py": "yībān", "vi": "thông thường, phổ biến", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "一点点", "py": "yī diǎndiǎn", "vi": "một chút", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "一生", "py": "yīshēng", "vi": "một đời, trọn đời", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "一直", "py": "yīzhí", "vi": "luôn luôn, suốt, liên tục", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "亿", "py": "yì", "vi": "trăm triệu", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "意见", "py": "yì·jiàn", "vi": "ý kiến", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "意思", "py": "yìsī", "vi": "ý nghĩa", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "因为", "py": "yīn·wèi", "vi": "bởi vì", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "阴", "py": "yīn", "vi": "âm u, râm", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "阴天", "py": "yīntiān", "vi": "ngày âm u", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "音节", "py": "yīnjié", "vi": "âm tiết", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "音乐", "py": "yīnyuè", "vi": "âm nhạc", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "音乐会", "py": "yīnyuèhuì", "vi": "buổi hòa nhạc", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "银行", "py": "yínháng", "vi": "ngân hàng", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "银行卡", "py": "yínhángkǎ", "vi": "thẻ ngân hàng", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "应该", "py": "yīnggāi", "vi": "nên, đáng", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "英文", "py": "Yīngwén", "vi": "ngôn ngữ Anh", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "英语", "py": "Yīngyǔ", "vi": "tiếng Anh, ngôn ngữ Anh", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "影片", "py": "yǐngpiàn", "vi": "phim truyện", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "影响", "py": "yǐngxiǎng", "vi": "ảnh hưởng", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "永远", "py": "yǒng yuǎn", "vi": "mãi mãi , vĩnh viễn", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "油", "py": "yóu", "vi": "dầu, mỡ, xăng", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "游客", "py": "yóukè", "vi": "khách du lịch, du khách", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "友好", "py": "yǒuhǎo", "vi": "bạn tốt; thân thiện", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "有空儿", "py": "yǒukòngr", "vi": "rảnh", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "有人", "py": "yǒurén", "vi": "có người, có ai", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "有(一)点儿", "py": "yǒu(yī)diǎnr", "vi": "có một chút, hơi", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "有意思", "py": "yǒu yìsī", "vi": "có ý nghĩa, hay", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "又", "py": "yòu", "vi": "lại, vừa", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "鱼", "py": "yú", "vi": "cá", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "语言", "py": "yǔyán", "vi": "ngôn ngữ", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "原来", "py": "yuánlái", "vi": "ban đầu; thì ra, hóa ra", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "原因", "py": "yuányīn", "vi": "nguyên nhân", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "院", "py": "yuàn", "vi": "viện", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "院长", "py": "yuànzhǎng", "vi": "viện trưởng", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "院子", "py": "yuànzi", "vi": "sân nhỏ, sân trong, vườn", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "愿意", "py": "yuànyì", "vi": "đồng ý", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "月份", "py": "yuèfèn", "vi": "tháng", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "月亮", "py": "yuèliàng", "vi": "mặt trăng", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "越", "py": "yuè", "vi": "vượt, vượt qua", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "越来越", "py": "yuè lái yuè", "vi": "càng ngày càng", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "云", "py": "yún", "vi": "mây", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "运动", "py": "yùndòng", "vi": "vận động", "theme": "HSK2 – Phần 14 (từ 651-700)"}, {"hz": "咱", "py": "zán", "vi": "tôi, ta, mình", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "咱们", "py": "zánmen", "vi": "chúng ta, chúng mình", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "脏", "py": "zāng", "vi": "bẩn, dơ", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "早餐", "py": "zǎocān", "vi": "bữa sáng", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "早晨", "py": "zǎochén", "vi": "buổi sáng, sáng sớm", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "早就", "py": "zǎo jiù", "vi": "sớm đã, từ lâu", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "怎么办", "py": "zěnme bàn", "vi": "làm thế nào", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "怎么样", "py": "zěnmeyàng", "vi": "như thế nào, làm sao", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "怎样", "py": "zěnyàng", "vi": "như thế nào, làm sao", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "占", "py": "zhàn", "vi": "chiếm", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "站", "py": "zhàn", "vi": "đứng, chiến đấu", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "站住", "py": "zhànzhù", "vi": "đứng yên, đứng lại", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "长大", "py": "zhǎngdà", "vi": "lớn lên, khôn lớn", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "找出", "py": "zhǎochū", "vi": "tìm ra", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "照顾", "py": "zhàogù", "vi": "chăm sóc", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "照片", "py": "zhàopiàn", "vi": "tấm ảnh, bức ảnh", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "照相", "py": "zhàoxiàng", "vi": "chụp ảnh, chụp hình", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "这么", "py": "zhème", "vi": "như thế, như vậy, như này", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "这时候/这时", "py": "zhè shíhòu / zhè shí", "vi": "lúc đó, lúc đấy, lúc này", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "这样", "py": "zhèyàng", "vi": "như vậy, như thế, như này", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "真正", "py": "zhēnzhèng", "vi": "chân chính", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "正常", "py": "zhèngcháng", "vi": "bình thường, như thường", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "正好", "py": "zhènghǎo", "vi": "vừa vặn, đúng lúc", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "正确", "py": "zhèngquè", "vi": "chính xác, đúng đắn", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "正是", "py": "zhèng shì", "vi": "đúng là, chính là", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "直接", "py": "zhíjiē", "vi": "trực tiếp", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "只", "py": "zhǐ", "vi": "chỉ, chỉ có", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "只能", "py": "zhǐ néng", "vi": "chỉ có thể", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "只要", "py": "zhǐyào", "vi": "chỉ cần", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "纸", "py": "zhǐ", "vi": "giấy", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "中餐", "py": "zhōngcān", "vi": "bữa trưa", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "中级", "py": "zhōngjí", "vi": "trung cấp", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "中年", "py": "zhōngnián", "vi": "trung niên", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "中小学", "py": "zhōng- xiǎoxué", "vi": "tiểu học và trung học", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "中心", "py": "zhōngxīn", "vi": "trung tâm, vị trí hạt nhân", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "中医", "py": "zhōngyī", "vi": "Đông y, y học phương Đông", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "重点", "py": "zhòngdiǎn", "vi": "trọng điểm", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "重视", "py": "zhòngshì", "vi": "coi trọng, chú trọng", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "周", "py": "zhōu", "vi": "tuần", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "周末", "py": "zhōumò", "vi": "cuối tuần", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "周年", "py": "zhōunián", "vi": "đầy năm, năm tròn", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "主人", "py": "zhǔ·rén", "vi": "chủ nhân, chủ sở hữu", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "主要", "py": "zhǔyào", "vi": "chủ yếu", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "住房", "py": "zhùfáng", "vi": "nhà ở, phòng ở", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "住院", "py": "zhùyuàn", "vi": "nằm viện, nhập viện", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "装", "py": "zhuāng", "vi": "đựng", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "准确", "py": "zhǔnquè", "vi": "chuẩn xác, chính xác", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "自己", "py": "zìjǐ", "vi": "tự mình, tự bản thân", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "自行车", "py": "zìxíngchē", "vi": "xe đạp", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "自由", "py": "zìyóu", "vi": "tự do", "theme": "HSK2 – Phần 15 (từ 701-750)"}, {"hz": "字典", "py": "zìdiǎn", "vi": "tự điển", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "走过", "py": "zǒuguò", "vi": "đi qua, bước qua", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "走进", "py": "zǒujìn", "vi": "đi vào, bước vào", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "走开", "py": "zǒukāi", "vi": "đi ra, tránh ra", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "租", "py": "zū", "vi": "thuê, mướn", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "组", "py": "zǔ", "vi": "tổ, nhóm", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "组成", "py": "zǔchéng", "vi": "cấu thành, tạo thành", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "组长", "py": "zǔzhǎng", "vi": "tổ trưởng, nhóm trưởng", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "嘴", "py": "zuǐ", "vi": "miệng", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "最近", "py": "zuìjìn", "vi": "gần đây", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "作家", "py": "zuòjiā", "vi": "tác giả, nhà văn", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "作文", "py": "zuòwén", "vi": "bài văn", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "作业", "py": "zuòyè", "vi": "bài tập", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "作用", "py": "zuòyòng", "vi": "công dụng", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "座", "py": "zuò", "vi": "tòa", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "座位", "py": "zuò·wèi", "vi": "chỗ ngồi", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "做到", "py": "zuòdào", "vi": "làm được", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "做法", "py": "zuò·fǎ", "vi": "cách làm", "theme": "HSK2 – Phần 16 (từ 751-769)"}, {"hz": "做饭", "py": "zuòfàn", "vi": "nấu cơm", "theme": "HSK2 – Phần 16 (từ 751-769)"}], "fib": [{"sentence": "图书馆里很___,大家都在看书。", "answers": ["安静"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "谢谢你的___,我现在没那么忙了。", "answers": ["帮助"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "你有什么好___解决这个问题吗？", "answers": ["办法"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "我已经___参加汉语考试了。", "answers": ["报名"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "爸爸每天早上都看___。", "answers": ["报纸"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "冬天___比南方冷。", "answers": ["北方"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "明天你___带护照来。", "answers": ["必须"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "这家餐厅的菜___,你可以试试。", "answers": ["不错"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "我们下周去博物馆___。", "answers": ["参观"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "你想___这个活动吗？", "answers": ["参加"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "附近有一个大___,买东西很方便。", "answers": ["超市"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "这次考试他的___提高了很多。", "answers": ["成绩"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "我们明天早上八点___。", "answers": ["出发"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "___的时候,我们全家人在一起吃饭。", "answers": ["春节"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "你暑假有什么___?", "answers": ["打算"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "___都很喜欢这个老师。", "answers": ["大家"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "我想去,___我没有时间。", "answers": ["但是"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "坐___去机场比较快。", "answers": ["地铁"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "这个问题我不___,你能再说一遍吗？", "answers": ["懂"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "他们俩的___很有意思。", "answers": ["对话"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "这里交通很___。", "answers": ["方便"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "谢谢你的帮助,我很___你。", "answers": ["感谢"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "周末我喜欢去___散步。", "answers": ["公园"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "老师很___学生的健康。", "answers": ["关心"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "多运动,身体才会更___。", "answers": ["健康"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "晚会上有很多精彩的___。", "answers": ["节目"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "他___去图书馆学习。", "answers": ["经常"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "学校___了一个音乐会。", "answers": ["举行"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "明天___会下雨。", "answers": ["可能"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}, {"sentence": "祝你生日___!", "answers": ["快乐"], "theme": "HSK2 – Điền từ (Demo 30 câu)"}], "tasks": [{"id": "t1", "title": "Nối từ Hán tự với nghĩa tiếng Việt", "type": "matching", "instructions": "Nối mỗi chữ Hán ở cột trái với nghĩa tiếng Việt đúng ở cột phải.", "pairs": [{"left": "机会", "right": "cơ hội"}, {"left": "经理", "right": "giám đốc"}, {"left": "顾客", "right": "khách hàng"}, {"left": "交通", "right": "giao thông"}, {"left": "教育", "right": "giáo dục"}, {"left": "信息", "right": "thông tin, tin tức"}, {"left": "健康", "right": "mạnh khỏe"}, {"left": "习惯", "right": "thói quen"}]}, {"id": "t2", "title": "Sắp xếp câu đúng thứ tự", "type": "reorder", "instructions": "Sắp xếp các từ sau thành câu đúng ngữ pháp tiếng Trung.", "items": [{"words": ["天气", "越来越", "冷", "了"], "answer": "天气越来越冷了", "meaning": "Thời tiết ngày càng lạnh hơn."}, {"words": ["我", "对", "这个", "问题", "很", "感兴趣"], "answer": "我对这个问题很感兴趣", "meaning": "Tôi rất hứng thú với vấn đề này."}, {"words": ["他", "不但", "会", "说", "汉语", "而且", "会", "写"], "answer": "他不但会说汉语而且会写", "meaning": "Anh ấy không những biết nói tiếng Hán mà còn biết viết."}, {"words": ["请", "把", "这些", "东西", "拿", "过来"], "answer": "请把这些东西拿过来", "meaning": "Làm ơn mang những thứ này lại đây."}, {"words": ["虽然", "很", "忙", "但是", "他", "每天", "锻炼"], "answer": "虽然很忙但是他每天锻炼", "meaning": "Mặc dù rất bận nhưng anh ấy mỗi ngày đều tập thể dục."}]}, {"id": "t3", "title": "Chọn từ trái nghĩa", "type": "multiple_choice", "instructions": "Chọn từ có nghĩa trái ngược với từ cho sẵn.", "questions": [{"q": "干净 (sạch) — từ trái nghĩa là?", "options": ["脏", "美", "亮", "轻"], "answer": 0}, {"q": "简单 (đơn giản) — từ trái nghĩa là?", "options": ["容易", "复杂", "方便", "清楚"], "answer": 1}, {"q": "安静 (yên lặng) — từ trái nghĩa là?", "options": ["吵", "静", "慢", "远"], "answer": 0}, {"q": "难过 (buồn) — từ trái nghĩa là?", "options": ["开心", "难看", "难受", "热情"], "answer": 0}, {"q": "输 (thua) — từ trái nghĩa là?", "options": ["赢", "输入", "失败", "结束"], "answer": 0}]}, {"id": "t4", "title": "Nghe nghĩa — chọn Pinyin đúng", "type": "multiple_choice", "instructions": "Bấm 🔊 để nghe phát âm, sau đó chọn Pinyin đúng tương ứng.", "questions": [{"q": "Nghe phát âm và chọn Pinyin đúng", "hz": "经理", "options": ["jīnglǐ", "jīngguò", "jìnxíng", "jīngcháng"], "answer": 0}, {"q": "Nghe phát âm và chọn Pinyin đúng", "hz": "顾客", "options": ["gùshì", "gùkè", "gùyì", "kèrén"], "answer": 1}, {"q": "Nghe phát âm và chọn Pinyin đúng", "hz": "健康", "options": ["jiànkāng", "jiàndào", "jiànguò", "jiànkāng le"], "answer": 0}, {"q": "Nghe phát âm và chọn Pinyin đúng", "hz": "习惯", "options": ["xíguàn", "xǐhuan", "xiūjià", "xǔduō"], "answer": 0}, {"q": "Nghe phát âm và chọn Pinyin đúng", "hz": "交通", "options": ["jiāotōng", "jiāoliú", "jiāo gěi", "jiāotōng jù"], "answer": 0}]}, {"id": "t5", "title": "Chọn từ nối câu phù hợp (liên từ HSK2)", "type": "multiple_choice", "instructions": "Chọn liên từ đúng để hoàn thành câu.", "questions": [{"q": "___ 天气不好，我们还是决定去公园。(Mặc dù thời tiết không tốt, chúng tôi vẫn quyết định đi công viên.)", "options": ["虽然", "因为", "如果", "但是"], "answer": 0}, {"q": "他 ___ 会说汉语，___ 会说英语。(Anh ấy không những biết nói tiếng Hán mà còn biết nói tiếng Anh.)", "options": ["不但…而且…", "虽然…但是…", "因为…所以…", "如果…就…"], "answer": 0}, {"q": "___ 明天下雨，我们就不去了。(Nếu ngày mai trời mưa, chúng tôi sẽ không đi nữa.)", "options": ["虽然", "如果", "而且", "不但"], "answer": 1}, {"q": "他学习很努力，___ 成绩一直很好。(Anh ấy học rất chăm chỉ, vì vậy thành tích luôn tốt.)", "options": ["所以", "但是", "而且", "如果"], "answer": 0}, {"q": "这个东西 ___ 便宜 ___ 好用。(Món đồ này vừa rẻ vừa hữu dụng.)", "options": ["又…又…", "不但…而且…", "虽然…但是…", "因为…所以…"], "answer": 0}]}, {"id": "t6", "title": "Dịch câu ngắn (tự luận)", "type": "translation", "instructions": "Dịch câu sau sang tiếng Trung (gõ chữ Hán). Đáp án mẫu để tự đối chiếu.", "items": [{"vi": "Thời tiết ngày càng lạnh hơn.", "answer": "天气越来越冷了。"}, {"vi": "Tôi nghĩ vấn đề này không khó.", "answer": "我觉得这个问题不难。"}, {"vi": "Mặc dù rất bận, nhưng anh ấy vẫn đến.", "answer": "虽然很忙，但是他还是来了。"}, {"vi": "Bạn có thói quen dậy sớm không?", "answer": "你有早起的习惯吗？"}, {"vi": "Công ty này cần người có kinh nghiệm.", "answer": "这家公司需要有经验的人。"}]}]}, "hsk3": {"words": [], "fib": [], "tasks": []}, "hsk4": {"words": [], "fib": [], "tasks": []}, "hsk5": {"words": [], "fib": [], "tasks": []}, "hsk6": {"words": [], "fib": [], "tasks": []}}</script>
+<script>
+// ====================================================================
+// SPEECH (Web Speech API — browser built-in TTS, free, works offline
+// once the page is loaded; no API key or network call needed)
+// ====================================================================
+let cnVoice = null;
+let voicesReady = false;
+
+function pickChineseVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  // Prefer zh-CN, then any zh-* voice, then fall back to null (browser default)
+  return voices.find(v => v.lang === 'zh-CN')
+      || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('zh'))
+      || null;
+}
+
+if ('speechSynthesis' in window) {
+  cnVoice = pickChineseVoice();
+  voicesReady = !!cnVoice;
+  speechSynthesis.onvoiceschanged = () => {
+    cnVoice = pickChineseVoice();
+    voicesReady = !!cnVoice;
+  };
+}
+
+function speakChinese(text) {
+  if (!('speechSynthesis' in window)) {
+    alert('Trình duyệt này không hỗ trợ phát âm thanh (Web Speech API).');
+    return;
+  }
+  speechSynthesis.cancel(); // stop anything currently playing
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'zh-CN';
+  if (cnVoice) utter.voice = cnVoice;
+  utter.rate = 0.85; // slightly slower for learners
+  speechSynthesis.speak(utter);
+}
+
+function speakBtnHtml(text, extraStyle) {
+  // Returns an HTML string for a speaker button; caller must wire up the
+  // click handler via data-speak attribute (see attachSpeakButtons).
+  return `<button class="speak-btn" data-speak="${text.replace(/"/g, '&quot;')}" style="border:none;background:var(--light-gold);color:var(--gold);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:14px;flex-shrink:0;${extraStyle || ''}">🔊</button>`;
+}
+
+function attachSpeakButtons(root) {
+  root.querySelectorAll('.speak-btn[data-speak]').forEach(btn => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speakChinese(btn.dataset.speak);
+    });
+  });
+}
+
+// ====================================================================
+// STORAGE LAYER (real localStorage — this app is deployed standalone
+// on GitHub Pages, not run as a Claude Artifact, so window.storage
+// is not available here)
+//
+// IMPORTANT: some embedded webviews / app preview frames throw just by
+// touching the `localStorage` global (SecurityError), not only when
+// calling its methods. So every access — even checking if it exists —
+// must be wrapped in try/catch, and we keep an in-memory fallback so
+// the app still works (without persistence) in those environments
+// instead of crashing to a blank white screen.
+// ====================================================================
+const STORAGE_KEYS = {
+  content: 'bibi_content_v1',       // { hsk1: {words,fib,tasks}, ... }
+  users: 'bibi_users_v1',           // { username: {displayName, password, role, level} }
+  progress: 'bibi_progress_v1',     // { username: { quizScores:{}, writingDone:{}, fibScores:{} } }
+  session: 'bibi_session_v1'        // { username, role }
+};
+
+// In-memory fallback store, used transparently if real localStorage
+// is unavailable or throws for any reason.
+const memoryStore = {};
+let storageWarningShown = false;
+
+function isLocalStorageAvailable() {
+  try {
+    if (typeof window === 'undefined' || !('localStorage' in window)) return false;
+    const testKey = '__bibi_storage_test__';
+    window.localStorage.setItem(testKey, '1');
+    window.localStorage.removeItem(testKey);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+const STORAGE_OK = isLocalStorageAvailable();
+
+function notifyStorageUnavailableOnce() {
+  if (storageWarningShown) return;
+  storageWarningShown = true;
+  console.warn('localStorage is not available in this environment — falling back to in-memory storage. Data will not persist after closing this page. Try opening this file directly in a normal browser (Safari/Chrome) instead of an in-app preview.');
+}
+
+function loadJSON(key, fallback) {
+  try {
+    if (!STORAGE_OK) { notifyStorageUnavailableOnce(); return key in memoryStore ? memoryStore[key] : fallback; }
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw);
+  } catch (e) {
+    console.warn('loadJSON failed for', key, e);
+    return key in memoryStore ? memoryStore[key] : fallback;
+  }
+}
+function saveJSON(key, value) {
+  // Always mirror into memory so reads stay consistent even if the
+  // real localStorage write silently fails.
+  memoryStore[key] = value;
+  try {
+    if (!STORAGE_OK) { notifyStorageUnavailableOnce(); return true; }
+    window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    console.error('saveJSON failed for', key, e);
+    return true; // memory fallback already saved above
+  }
+}
+
+// ====================================================================
+// SEED DATA (first-run only — won't overwrite existing saved content)
+// ====================================================================
+const SEED = JSON.parse(document.getElementById('seedData').textContent);
+const LEVELS = ['hsk1', 'hsk2', 'hsk3', 'hsk4', 'hsk5', 'hsk6'];
+const LEVEL_LABELS = { hsk1: 'HSK1', hsk2: 'HSK2', hsk3: 'HSK3', hsk4: 'HSK4', hsk5: 'HSK5', hsk6: 'HSK6' };
+
+function ensureSeeded() {
+  let content = loadJSON(STORAGE_KEYS.content, null);
+  if (!content) {
+    content = SEED;
+    saveJSON(STORAGE_KEYS.content, content);
+  } else {
+    // make sure all 6 levels exist even if storage was from an older version
+    let changedByAutoFill = false;
+    LEVELS.forEach(lv => {
+      if (!content[lv]) content[lv] = { words: [], fib: [], tasks: [] };
+      if (!content[lv].words) content[lv].words = [];
+      if (!content[lv].fib) content[lv].fib = [];
+      if (!content[lv].tasks) content[lv].tasks = [];
+      // Auto-fill: if the saved copy has an EMPTY array for this level/section
+      // (meaning nothing was ever added or customized here) but the file's
+      // built-in SEED now has real content, pick up the new content
+      // automatically. This never touches a section that already has any
+      // items, so admin edits/additions are always preserved.
+      const seedLv = SEED[lv] || { words: [], fib: [], tasks: [] };
+      ['words', 'fib', 'tasks'].forEach(section => {
+        if (content[lv][section].length === 0 && (seedLv[section] || []).length > 0) {
+          content[lv][section] = seedLv[section];
+          changedByAutoFill = true;
+        }
+      });
+    });
+    if (changedByAutoFill) saveJSON(STORAGE_KEYS.content, content);
+  }
+
+  // Always ensure these preset accounts exist (merge, don't overwrite extras)
+  const PRESET_USERS = {
+    Bibi: { displayName: 'Quản trị viên', password: '250407', role: 'admin', level: null },
+    Que:  { displayName: 'Quế', password: '123456', role: 'student', level: 'hsk1' },
+    Tien: { displayName: 'Tiên', password: '123456', role: 'student', level: 'hsk1' }
+  };
+  let users = loadJSON(STORAGE_KEYS.users, null) || {};
+  let changed = false;
+  Object.entries(PRESET_USERS).forEach(([username, data]) => {
+    if (!users[username]) { users[username] = data; changed = true; }
+  });
+  if (changed || !loadJSON(STORAGE_KEYS.users, null)) {
+    saveJSON(STORAGE_KEYS.users, users);
+  }
+}
+ensureSeeded();
+
+function getContent() { return loadJSON(STORAGE_KEYS.content, SEED); }
+function setContent(c) { saveJSON(STORAGE_KEYS.content, c); }
+function getUsers() { return loadJSON(STORAGE_KEYS.users, {}); }
+function setUsers(u) { saveJSON(STORAGE_KEYS.users, u); }
+function getAllProgress() { return loadJSON(STORAGE_KEYS.progress, {}); }
+function setAllProgress(p) { saveJSON(STORAGE_KEYS.progress, p); }
+function getMyProgress() {
+  const all = getAllProgress();
+  if (!session) return { quizScores: {}, writingDone: {}, fibScores: {} };
+  if (!all[session.username]) all[session.username] = { quizScores: {}, writingDone: {}, fibScores: {} };
+  return all[session.username];
+}
+function saveMyProgress(p) {
+  const all = getAllProgress();
+  all[session.username] = p;
+  setAllProgress(all);
+}
+
+// ====================================================================
+// AUTH
+// ====================================================================
+let session = loadJSON(STORAGE_KEYS.session, null);
+let loginMode = 'student-login'; // 'student-login' | 'student-register' | 'admin-login'
+
+const loginScreen = document.getElementById('loginScreen');
+const appShell = document.getElementById('appShell');
+const loginSubtitle = document.getElementById('loginSubtitle');
+const loginFields = document.getElementById('loginFields');
+const loginUsername = document.getElementById('loginUsername');
+const loginPassword = document.getElementById('loginPassword');
+const loginError = document.getElementById('loginError');
+const toRegisterLink = document.getElementById('toRegisterLink');
+const roleStudentBtn = document.getElementById('roleStudentBtn');
+const roleAdminBtn = document.getElementById('roleAdminBtn');
+const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+
+let displayNameInput = null;
+
+function renderLoginFields() {
+  loginError.textContent = '';
+  loginFields.innerHTML = '';
+  if (loginMode === 'student-register') {
+    loginSubtitle.textContent = 'Đăng ký học viên mới';
+    const dn = document.createElement('input');
+    dn.type = 'text'; dn.id = 'regDisplayName'; dn.placeholder = 'Họ tên hiển thị';
+    loginFields.appendChild(dn);
+    displayNameInput = dn;
+  } else if (loginMode === 'student-login') {
+    loginSubtitle.textContent = 'Đăng nhập học viên';
+    displayNameInput = null;
+  } else {
+    loginSubtitle.textContent = 'Đăng nhập quản trị viên';
+    displayNameInput = null;
+  }
+  const u = document.createElement('input');
+  u.type = 'text'; u.id = 'loginUsername'; u.placeholder = 'Tên đăng nhập';
+  const p = document.createElement('input');
+  p.type = 'password'; p.id = 'loginPassword'; p.placeholder = 'Mật khẩu';
+  loginFields.appendChild(u);
+  loginFields.appendChild(p);
+
+  loginSubmitBtn.textContent = loginMode === 'student-register' ? 'Đăng ký' : 'Đăng nhập';
+  toRegisterLink.textContent = loginMode === 'student-register'
+    ? 'Đã có tài khoản? Đăng nhập'
+    : 'Chưa có tài khoản? Đăng ký học viên mới';
+  toRegisterLink.style.display = loginMode === 'admin-login' ? 'none' : 'block';
+}
+
+roleStudentBtn.addEventListener('click', () => {
+  roleStudentBtn.classList.add('active');
+  roleAdminBtn.classList.remove('active');
+  loginMode = 'student-login';
+  renderLoginFields();
+});
+roleAdminBtn.addEventListener('click', () => {
+  roleAdminBtn.classList.add('active');
+  roleStudentBtn.classList.remove('active');
+  loginMode = 'admin-login';
+  renderLoginFields();
+});
+toRegisterLink.addEventListener('click', () => {
+  loginMode = loginMode === 'student-register' ? 'student-login' : 'student-register';
+  renderLoginFields();
+});
+
+loginSubmitBtn.addEventListener('click', handleLoginSubmit);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && loginScreen.style.display !== 'none' && !appShell.classList.contains('show')) {
+    handleLoginSubmit();
+  }
+});
+
+function handleLoginSubmit() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  loginError.textContent = '';
+
+  if (!username || !password) {
+    loginError.textContent = 'Vui lòng nhập đầy đủ thông tin.';
+    return;
+  }
+
+  const users = getUsers();
+
+  if (loginMode === 'student-register') {
+    const displayName = (displayNameInput && displayNameInput.value.trim()) || username;
+    if (users[username]) {
+      loginError.textContent = 'Tên đăng nhập đã tồn tại, vui lòng chọn tên khác.';
+      return;
+    }
+    users[username] = { displayName, password, role: 'student', level: 'hsk1' };
+    setUsers(users);
+    session = { username, role: 'student' };
+    saveJSON(STORAGE_KEYS.session, session);
+    enterApp();
+    return;
+  }
+
+  if (loginMode === 'admin-login') {
+    const u = users[username];
+    if (!u || u.role !== 'admin' || u.password !== password) {
+      loginError.textContent = 'Sai tên đăng nhập hoặc mật khẩu quản trị viên.';
+      return;
+    }
+    session = { username, role: 'admin' };
+    saveJSON(STORAGE_KEYS.session, session);
+    enterApp();
+    return;
+  }
+
+  // student-login
+  const u = users[username];
+  if (!u || u.role !== 'student' || u.password !== password) {
+    loginError.textContent = 'Sai tên đăng nhập hoặc mật khẩu.';
+    return;
+  }
+  session = { username, role: 'student' };
+  saveJSON(STORAGE_KEYS.session, session);
+  enterApp();
+}
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  session = null;
+  delete memoryStore[STORAGE_KEYS.session];
+  try {
+    if (STORAGE_OK) window.localStorage.removeItem(STORAGE_KEYS.session);
+  } catch (e) {
+    console.warn('Could not remove session from localStorage', e);
+  }
+  appShell.classList.remove('show');
+  loginScreen.style.display = 'flex';
+  loginMode = 'student-login';
+  roleStudentBtn.classList.add('active');
+  roleAdminBtn.classList.remove('active');
+  renderLoginFields();
+});
+
+function enterApp() {
+  loginScreen.style.display = 'none';
+  appShell.classList.add('show');
+  const users = getUsers();
+  const me = users[session.username] || { displayName: session.username };
+  document.getElementById('userNameDisplay').textContent = me.displayName || session.username;
+  document.getElementById('userRoleDisplay').textContent = session.role === 'admin' ? '🛠 Quản trị viên' : '🎓 Học viên';
+  buildSidebar();
+  selectLevel(currentLevel || 'hsk1');
+}
+
+renderLoginFields();
+// ====================================================================
+// SIDEBAR & NAVIGATION
+// ====================================================================
+let currentLevel = 'hsk1';
+let currentTab = 'words';
+const TABS = [
+  { key: 'words', label: '📖 Từ vựng' },
+  { key: 'quiz', label: '🎯 Quiz' },
+  { key: 'fib', label: '✍ Điền từ' },
+  { key: 'writing', label: '🖌 Luyện viết' },
+  { key: 'tasks', label: '🧩 Bài tập các dạng' }
+];
+
+function buildSidebar() {
+  const list = document.getElementById('levelList');
+  list.innerHTML = '';
+  const content = getContent();
+  LEVELS.forEach(lv => {
+    const btn = document.createElement('button');
+    btn.className = 'level-btn';
+    btn.dataset.level = lv;
+    const wc = content[lv].words.length;
+    btn.innerHTML = `<span class="dot"></span><span>${LEVEL_LABELS[lv]}</span><span class="count">${wc} từ</span>`;
+    btn.addEventListener('click', () => {
+      selectLevel(lv);
+      closeMobileSidebar();
+    });
+    list.appendChild(btn);
+  });
+  updateSidebarActive();
+}
+function updateSidebarActive() {
+  document.querySelectorAll('.level-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.level === currentLevel);
+  });
+  document.getElementById('mobileTitle').textContent = `${LEVEL_LABELS[currentLevel]} · BiBi Chinese`;
+}
+
+document.getElementById('menuToggleBtn').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarOverlay').classList.add('show');
+});
+document.getElementById('sidebarOverlay').addEventListener('click', closeMobileSidebar);
+function closeMobileSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+function selectLevel(level) {
+  currentLevel = level;
+  currentTab = 'words';
+  updateSidebarActive();
+  renderPage();
+}
+
+function selectTab(tab) {
+  currentTab = tab;
+  renderPage();
+}
+
+// Per-level cached quiz/flashcard runtime state (reset when re-entering)
+const runtimeState = {}; // runtimeState[level][tab] = {...}
+function getRuntime(level, tab) {
+  if (!runtimeState[level]) runtimeState[level] = {};
+  if (!runtimeState[level][tab]) runtimeState[level][tab] = {};
+  return runtimeState[level][tab];
+}
+
+// ====================================================================
+// PAGE RENDER (level header + tab row + active panel)
+// ====================================================================
+function renderPage() {
+  const main = document.getElementById('mainPage');
+  main.innerHTML = '';
+
+  const header = document.createElement('div');
+  header.className = 'level-header';
+  const content = getContent();
+  const wc = content[currentLevel].words.length;
+  header.innerHTML = `<h1>${LEVEL_LABELS[currentLevel]}</h1><div class="sub">${wc > 0 ? wc + ' từ vựng' : 'Chưa có dữ liệu — admin có thể thêm nội dung'}</div>`;
+  main.appendChild(header);
+
+  const tabRow = document.createElement('div');
+  tabRow.className = 'tab-row';
+  TABS.forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t.label;
+    b.classList.toggle('active', t.key === currentTab);
+    b.addEventListener('click', () => selectTab(t.key));
+    tabRow.appendChild(b);
+  });
+  main.appendChild(tabRow);
+
+  const panelWrap = document.createElement('div');
+  panelWrap.id = 'panelWrap';
+  main.appendChild(panelWrap);
+
+  if (currentTab === 'words') renderWordsTab(panelWrap);
+  else if (currentTab === 'quiz') renderQuizTab(panelWrap);
+  else if (currentTab === 'fib') renderFibTab(panelWrap);
+  else if (currentTab === 'writing') renderWritingTab(panelWrap);
+  else if (currentTab === 'tasks') renderTasksTab(panelWrap);
+}
+
+function emptyState(icon, title, desc) {
+  return `<div class="empty-state"><div class="icon">${icon}</div><div class="title">${title}</div><div>${desc}</div></div>`;
+}
+
+function adminBar(label, onAdd) {
+  if (session.role !== 'admin') return null;
+  const bar = document.createElement('div');
+  bar.className = 'admin-bar';
+  bar.innerHTML = `<span>🛠 Chế độ quản trị — ${label}</span>`;
+  const btn = document.createElement('button');
+  btn.textContent = '+ Thêm mới';
+  btn.addEventListener('click', onAdd);
+  bar.appendChild(btn);
+  return bar;
+}
+
+// ====================================================================
+// TAB: TỪ VỰNG
+// ====================================================================
+function renderWordsTab(container) {
+  const content = getContent();
+  const words = content[currentLevel].words;
+
+  const bar = adminBar('Từ vựng', () => openWordModal(null));
+  if (bar) container.appendChild(bar);
+
+  if (words.length === 0) {
+    container.insertAdjacentHTML('beforeend', emptyState('📖', 'Chưa có từ vựng', `Nội dung ${LEVEL_LABELS[currentLevel]} sẽ được thêm sau.`));
+    return;
+  }
+
+  const grid = document.createElement('div');
+  grid.style.display = 'grid';
+  grid.style.gap = '6px';
+  words.forEach((w, idx) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:grid;grid-template-columns:36px 50px 1fr 1fr auto;align-items:center;background:white;border-radius:8px;padding:9px 12px;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,0.05);gap:6px;';
+    row.innerHTML = `
+      ${speakBtnHtml(w.hz)}
+      <span style="font-size:18px;font-weight:700;">${w.hz}</span>
+      <span style="color:var(--green);font-size:12.5px;">${w.py}</span>
+      <span style="color:var(--grey);font-size:12.5px;">${w.vi}</span>
+    `;
+    if (session.role === 'admin') {
+      const editBtn = document.createElement('button');
+      editBtn.textContent = '✎';
+      editBtn.style.cssText = 'border:none;background:var(--light-gold);color:var(--gold);width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:13px;';
+      editBtn.addEventListener('click', () => openWordModal(idx));
+      row.appendChild(editBtn);
+    } else {
+      row.appendChild(document.createElement('span'));
+    }
+    grid.appendChild(row);
+  });
+  container.appendChild(grid);
+  attachSpeakButtons(grid);
+}
+
+function openWordModal(idx) {
+  const content = getContent();
+  const words = content[currentLevel].words;
+  const isEdit = idx !== null;
+  const w = isEdit ? words[idx] : { hz: '', py: '', vi: '', theme: '' };
+
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `
+    <h3>${isEdit ? 'Sửa từ vựng' : 'Thêm từ vựng mới'} — ${LEVEL_LABELS[currentLevel]}</h3>
+    <label>Chữ Hán (汉字)</label>
+    <input id="mHz" value="${w.hz}" placeholder="例如：你好">
+    <label>Pinyin</label>
+    <input id="mPy" value="${w.py}" placeholder="nǐ hǎo">
+    <label>Nghĩa (Việt)</label>
+    <input id="mVi" value="${w.vi}" placeholder="xin chào">
+    <label>Chủ đề (tuỳ chọn)</label>
+    <input id="mTheme" value="${w.theme || ''}" placeholder="Ví dụ: Chào hỏi">
+    <div class="modal-actions">
+      ${isEdit ? '<button class="delete-btn" id="mDelete">Xoá</button>' : ''}
+      <button class="cancel-btn" id="mCancel">Huỷ</button>
+      <button class="save-btn" id="mSave">Lưu</button>
+    </div>
+  `;
+  showModal();
+  document.getElementById('mCancel').addEventListener('click', closeModal);
+  document.getElementById('mSave').addEventListener('click', () => {
+    const hz = document.getElementById('mHz').value.trim();
+    const py = document.getElementById('mPy').value.trim();
+    const vi = document.getElementById('mVi').value.trim();
+    const theme = document.getElementById('mTheme').value.trim();
+    if (!hz || !py || !vi) { alert('Vui lòng điền đầy đủ Hán tự, Pinyin và nghĩa.'); return; }
+    const c = getContent();
+    if (isEdit) c[currentLevel].words[idx] = { hz, py, vi, theme };
+    else c[currentLevel].words.push({ hz, py, vi, theme });
+    setContent(c);
+    closeModal();
+    buildSidebar();
+    renderPage();
+  });
+  if (isEdit) {
+    document.getElementById('mDelete').addEventListener('click', () => {
+      if (!confirm('Xoá từ này?')) return;
+      const c = getContent();
+      c[currentLevel].words.splice(idx, 1);
+      setContent(c);
+      closeModal();
+      buildSidebar();
+      renderPage();
+    });
+  }
+}
+
+function showModal() { document.getElementById('modalOverlay').classList.add('show'); }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target.id === 'modalOverlay') closeModal();
+});
+
+// ====================================================================
+// TAB: QUIZ
+// ====================================================================
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function pickDistractors(correctWord, pool, count) {
+  const candidates = pool.filter(w => w.hz !== correctWord.hz);
+  return shuffle(candidates).slice(0, count);
+}
+function buildQuizQuestions(wordList, pool, limit) {
+  const chosen = shuffle(wordList).slice(0, limit || wordList.length);
+  return chosen.map(w => {
+    const distractors = pickDistractors(w, pool, 3);
+    const options = shuffle([w, ...distractors]);
+    return {
+      hz: w.hz, py: w.py, correctVi: w.vi,
+      options: options.map(o => o.vi),
+      correctIndex: options.findIndex(o => o.hz === w.hz)
+    };
+  });
+}
+
+function renderQuizTab(container) {
+  const content = getContent();
+  const words = content[currentLevel].words;
+  if (words.length < 4) {
+    container.insertAdjacentHTML('beforeend', emptyState('🎯', 'Chưa đủ dữ liệu để tạo Quiz', `Cần ít nhất 4 từ vựng ở ${LEVEL_LABELS[currentLevel]} để tạo câu hỏi trắc nghiệm.`));
+    return;
+  }
+  const rt = getRuntime(currentLevel, 'quiz');
+  if (!rt.state) {
+    rt.state = { questions: buildQuizQuestions(words, words, Math.min(20, words.length)), index: 0, score: 0, answered: false, finished: false };
+  }
+  drawQuizState(rt, container, words);
+}
+
+function drawQuizState(rt, container, words) {
+  const st = rt.state;
+  container.innerHTML = '';
+
+  if (st.finished) {
+    const pct = Math.round((st.score / st.questions.length) * 100);
+    recordQuizScore(currentLevel, st.score, st.questions.length);
+    const div = document.createElement('div');
+    div.innerHTML = `
+      <div style="background:white;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:30px 20px;text-align:center;">
+        <div style="font-size:42px;font-weight:800;color:var(--red);">${pct}%</div>
+        <div style="font-size:14px;color:var(--grey);margin-top:4px;">Đúng ${st.score} / ${st.questions.length} câu</div>
+        <button id="retryQuizBtn" style="margin-top:18px;padding:12px 24px;border:none;border-radius:10px;background:var(--green);color:white;font-weight:700;font-size:14px;cursor:pointer;">Làm lại</button>
+      </div>`;
+    container.appendChild(div);
+    document.getElementById('retryQuizBtn').addEventListener('click', () => {
+      rt.state = { questions: buildQuizQuestions(words, words, Math.min(20, words.length)), index: 0, score: 0, answered: false, finished: false };
+      drawQuizState(rt, container, words);
+    });
+    return;
+  }
+
+  const q = st.questions[st.index];
+  const div = document.createElement('div');
+  div.innerHTML = `
+    <div style="text-align:center;font-size:13px;color:var(--grey);margin-bottom:10px;">Câu ${st.index + 1} / ${st.questions.length} &nbsp;·&nbsp; <span style="color:var(--green);font-weight:700;">Đúng: ${st.score}</span></div>
+    <div style="background:white;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:24px 18px;">
+      <div style="text-align:center;font-size:16px;color:var(--grey);margin-bottom:6px;">Từ này nghĩa là gì?
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0;">
+          <span style="font-size:40px;font-weight:700;color:var(--dark);">${q.hz}</span>
+          ${speakBtnHtml(q.hz, 'width:36px;height:36px;font-size:17px;')}
+        </div>
+        <span style="color:var(--green);font-size:14px;">${q.py}</span>
+      </div>
+      <div id="quizOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;"></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+        <button id="quizNextBtn" disabled style="padding:10px 18px;border:none;border-radius:8px;background:var(--red);color:white;font-weight:700;font-size:14px;cursor:pointer;opacity:0.3;">Câu tiếp →</button>
+      </div>
+    </div>`;
+  container.appendChild(div);
+  attachSpeakButtons(div);
+
+  const optWrap = document.getElementById('quizOpts');
+  q.options.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.textContent = opt;
+    b.style.cssText = 'padding:14px 8px;border:2px solid #e3e3e3;border-radius:10px;background:#fafafa;font-size:14px;font-weight:600;color:var(--dark);cursor:pointer;';
+    b.addEventListener('click', () => {
+      if (st.answered) return;
+      st.answered = true;
+      const correct = i === q.correctIndex;
+      if (correct) st.score++;
+      optWrap.querySelectorAll('button').forEach((ob, oi) => {
+        ob.disabled = true;
+        if (oi === q.correctIndex) { ob.style.background = 'var(--light-green)'; ob.style.borderColor = 'var(--green)'; ob.style.color = 'var(--green)'; }
+        else if (oi === i) { ob.style.background = 'var(--light-red)'; ob.style.borderColor = 'var(--red)'; ob.style.color = 'var(--red)'; }
+      });
+      const nb = document.getElementById('quizNextBtn');
+      nb.disabled = false; nb.style.opacity = '1';
+    });
+    optWrap.appendChild(b);
+  });
+  document.getElementById('quizNextBtn').addEventListener('click', () => {
+    if (!st.answered) return;
+    st.answered = false;
+    if (st.index < st.questions.length - 1) st.index++;
+    else st.finished = true;
+    drawQuizState(rt, container, words);
+  });
+}
+
+function recordQuizScore(level, score, total) {
+  if (session.role !== 'student') return;
+  const p = getMyProgress();
+  if (!p.quizScores[level]) p.quizScores[level] = [];
+  p.quizScores[level].push({ date: new Date().toISOString(), score, total });
+  saveMyProgress(p);
+}
+// ====================================================================
+// TAB: ĐIỀN TỪ
+// ====================================================================
+function renderFibTab(container) {
+  const content = getContent();
+  const fib = content[currentLevel].fib;
+
+  const bar = adminBar('Bài điền từ', () => openFibModal(null));
+  if (bar) container.appendChild(bar);
+
+  if (fib.length === 0) {
+    container.insertAdjacentHTML('beforeend', emptyState('✍', 'Chưa có bài điền từ', `Nội dung ${LEVEL_LABELS[currentLevel]} sẽ được thêm sau.`));
+    return;
+  }
+
+  const list = document.createElement('div');
+  fib.forEach((item, idx) => {
+    const div = document.createElement('div');
+    div.className = 'fib-item';
+    div.style.cssText = 'background:white;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06);padding:16px 16px;margin-bottom:12px;';
+    const blanksCount = item.answers.length;
+    let sentenceHtml = item.sentence;
+    for (let b = 0; b < blanksCount; b++) {
+      sentenceHtml = sentenceHtml.replace('___', `<input type="text" data-idx="${idx}" data-blank="${b}" maxlength="8" style="border:none;border-bottom:2px solid var(--gold);width:70px;text-align:center;font-size:16px;font-weight:700;color:var(--red);background:var(--light-gold);border-radius:4px;padding:2px 4px;margin:0 2px;">`);
+    }
+    // Build a clean Chinese-only version for TTS: cut everything from
+    // the first parenthesis or dash annotation onward (Vietnamese
+    // explanations), keeping only the Chinese sentence itself, then
+    // fill blanks with the first acceptable answer for natural reading.
+    let speakText = item.sentence.split(/[（(]|—/)[0].trim();
+    item.answers.forEach(ans => {
+      const first = ans.split('/')[0].trim();
+      speakText = speakText.replace('___', first);
+    });
+    div.innerHTML = `<div style="display:flex;gap:8px;align-items:flex-start;">
+      ${speakBtnHtml(speakText, 'margin-top:2px;')}
+      <div style="font-size:16px;line-height:1.8;flex:1;"><span style="color:var(--gold);font-weight:700;margin-right:4px;">${idx + 1}.</span>${sentenceHtml}</div>
+    </div>`;
+    if (session.role === 'admin') {
+      const editBtn = document.createElement('button');
+      editBtn.textContent = '✎ Sửa';
+      editBtn.style.cssText = 'margin-top:8px;border:none;background:var(--light-gold);color:var(--gold);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;';
+      editBtn.addEventListener('click', () => openFibModal(idx));
+      div.appendChild(editBtn);
+    }
+    list.appendChild(div);
+  });
+  container.appendChild(list);
+  attachSpeakButtons(list);
+
+  const checkBtn = document.createElement('button');
+  checkBtn.className = 'fib-check';
+  checkBtn.textContent = 'Kiểm tra đáp án';
+  checkBtn.style.cssText = 'width:100%;padding:13px;border:none;border-radius:10px;background:var(--red);color:white;font-weight:700;font-size:15px;cursor:pointer;margin-top:6px;';
+  checkBtn.addEventListener('click', () => {
+    let correctCount = 0, totalBlanks = 0;
+    fib.forEach((item, idx) => {
+      item.answers.forEach((ans, b) => {
+        totalBlanks++;
+        const input = list.querySelector(`input[data-idx="${idx}"][data-blank="${b}"]`);
+        if (!input) return;
+        const val = input.value.trim();
+        const acceptable = ans.split('/').map(s => s.trim());
+        if (acceptable.includes(val)) { input.style.background = 'var(--light-green)'; input.style.borderColor = 'var(--green)'; input.style.color = 'var(--green)'; correctCount++; }
+        else { input.style.background = 'var(--light-red)'; input.style.borderColor = 'var(--red)'; }
+      });
+    });
+    resultEl.style.display = 'block';
+    resultEl.textContent = `Đúng ${correctCount} / ${totalBlanks} chỗ trống. ${correctCount === totalBlanks ? '🎉 Hoàn hảo!' : 'Xem lại các ô màu đỏ.'}`;
+    if (session.role === 'student') {
+      const p = getMyProgress();
+      if (!p.fibScores[currentLevel]) p.fibScores[currentLevel] = [];
+      p.fibScores[currentLevel].push({ date: new Date().toISOString(), score: correctCount, total: totalBlanks });
+      saveMyProgress(p);
+    }
+  });
+  container.appendChild(checkBtn);
+  const resultEl = document.createElement('div');
+  resultEl.style.cssText = 'text-align:center;font-size:13px;color:var(--grey);margin-top:8px;display:none;';
+  container.appendChild(resultEl);
+}
+
+function openFibModal(idx) {
+  const content = getContent();
+  const fib = content[currentLevel].fib;
+  const isEdit = idx !== null;
+  const item = isEdit ? fib[idx] : { sentence: '', answers: [], theme: '' };
+
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `
+    <h3>${isEdit ? 'Sửa câu điền từ' : 'Thêm câu điền từ'} — ${LEVEL_LABELS[currentLevel]}</h3>
+    <label>Câu (dùng ___ cho mỗi chỗ trống)</label>
+    <textarea id="mSentence">${item.sentence}</textarea>
+    <label>Đáp án (mỗi chỗ trống 1 dòng, có thể dùng / cho nhiều đáp án đúng)</label>
+    <textarea id="mAnswers">${item.answers.join('\n')}</textarea>
+    <label>Chủ đề (tuỳ chọn)</label>
+    <input id="mTheme" value="${item.theme || ''}">
+    <div class="modal-actions">
+      ${isEdit ? '<button class="delete-btn" id="mDelete">Xoá</button>' : ''}
+      <button class="cancel-btn" id="mCancel">Huỷ</button>
+      <button class="save-btn" id="mSave">Lưu</button>
+    </div>
+  `;
+  showModal();
+  document.getElementById('mCancel').addEventListener('click', closeModal);
+  document.getElementById('mSave').addEventListener('click', () => {
+    const sentence = document.getElementById('mSentence').value.trim();
+    const answers = document.getElementById('mAnswers').value.split('\n').map(s => s.trim()).filter(Boolean);
+    const theme = document.getElementById('mTheme').value.trim();
+    const blanksInSentence = (sentence.match(/___/g) || []).length;
+    if (!sentence || answers.length === 0) { alert('Vui lòng điền câu và đáp án.'); return; }
+    if (blanksInSentence !== answers.length) {
+      if (!confirm(`Câu có ${blanksInSentence} chỗ trống (___) nhưng có ${answers.length} đáp án. Vẫn lưu?`)) return;
+    }
+    const c = getContent();
+    if (isEdit) c[currentLevel].fib[idx] = { sentence, answers, theme };
+    else c[currentLevel].fib.push({ sentence, answers, theme });
+    setContent(c);
+    closeModal();
+    renderPage();
+  });
+  if (isEdit) {
+    document.getElementById('mDelete').addEventListener('click', () => {
+      if (!confirm('Xoá câu này?')) return;
+      const c = getContent();
+      c[currentLevel].fib.splice(idx, 1);
+      setContent(c);
+      closeModal();
+      renderPage();
+    });
+  }
+}
+
+// ====================================================================
+// TAB: LUYỆN VIẾT CHỮ HÁN (Hanzi Writer)
+// ====================================================================
+function renderWritingTab(container) {
+  const content = getContent();
+  const words = content[currentLevel].words;
+  if (words.length === 0) {
+    container.insertAdjacentHTML('beforeend', emptyState('🖌', 'Chưa có chữ để luyện viết', `Nội dung ${LEVEL_LABELS[currentLevel]} sẽ được thêm sau.`));
+    return;
+  }
+
+  const rt = getRuntime(currentLevel, 'writing');
+  if (rt.index === undefined) rt.index = 0;
+  if (rt.index >= words.length) rt.index = 0;
+
+  const myProgress = session.role === 'student' ? getMyProgress() : null;
+  const doneSet = myProgress ? new Set(myProgress.writingDone[currentLevel] || []) : new Set();
+
+  container.innerHTML = `
+    <div style="text-align:center;font-size:13px;color:var(--grey);margin-bottom:10px;">Chữ ${rt.index + 1} / ${words.length}</div>
+    <div style="background:white;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,0.08);padding:20px;text-align:center;">
+      <div id="hwTarget" style="width:240px;height:240px;margin:0 auto;border:1px solid #eee;border-radius:10px;background:
+        linear-gradient(to right, #f0f0f0 1px, transparent 1px),
+        linear-gradient(to bottom, #f0f0f0 1px, transparent 1px);
+        background-size: 50% 50%, 50% 50%;"></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px;">
+        <div style="font-size:18px;color:var(--green);font-weight:700;" id="hwPyVi"></div>
+        <span id="hwSpeakWrap"></span>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
+        <button id="hwAnimateBtn" style="padding:10px 16px;border:none;border-radius:9px;background:var(--gold);color:white;font-weight:700;font-size:13px;cursor:pointer;">▶ Xem thứ tự nét</button>
+        <button id="hwQuizBtn" style="padding:10px 16px;border:none;border-radius:9px;background:var(--red);color:white;font-weight:700;font-size:13px;cursor:pointer;">✏ Tự viết (Quiz)</button>
+        <button id="hwDoneBtn" style="padding:10px 16px;border:none;border-radius:9px;background:var(--green);color:white;font-weight:700;font-size:13px;cursor:pointer;">${doneSet.has(words[rt.index].hz) ? '✓ Đã luyện' : 'Đánh dấu đã luyện'}</button>
+      </div>
+      <div id="hwStatus" style="margin-top:10px;font-size:12.5px;color:var(--grey);min-height:16px;"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button id="hwPrev" ${rt.index === 0 ? 'disabled' : ''} style="flex:1;padding:12px;border:none;border-radius:10px;font-size:15px;font-weight:700;color:white;background:var(--gold);cursor:pointer;${rt.index === 0 ? 'opacity:0.4;' : ''}">← Trước</button>
+      <button id="hwNext" ${rt.index === words.length - 1 ? 'disabled' : ''} style="flex:1;padding:12px;border:none;border-radius:10px;font-size:15px;font-weight:700;color:white;background:var(--red);cursor:pointer;${rt.index === words.length - 1 ? 'opacity:0.4;' : ''}">Tiếp →</button>
+    </div>
+    <div class="word-grid" id="hwGrid" style="margin-top:18px;display:grid;gap:6px;"></div>
+  `;
+
+  const w = words[rt.index];
+  document.getElementById('hwPyVi').textContent = `${w.py}  ·  ${w.vi}`;
+  document.getElementById('hwSpeakWrap').innerHTML = speakBtnHtml(w.hz);
+  attachSpeakButtons(container);
+
+  let writer = null;
+  let charDataReady = false;
+  const animateBtn = document.getElementById('hwAnimateBtn');
+  const quizBtn = document.getElementById('hwQuizBtn');
+  const statusEl = document.getElementById('hwStatus');
+
+  function setButtonsEnabled(enabled) {
+    animateBtn.disabled = !enabled;
+    quizBtn.disabled = !enabled;
+    animateBtn.style.opacity = enabled ? '1' : '0.45';
+    quizBtn.style.opacity = enabled ? '1' : '0.45';
+    animateBtn.style.cursor = enabled ? 'pointer' : 'default';
+    quizBtn.style.cursor = enabled ? 'pointer' : 'default';
+  }
+
+  function initWriter() {
+    document.getElementById('hwTarget').innerHTML = '';
+    setButtonsEnabled(false);
+
+    if (typeof HanziWriter === 'undefined') {
+      statusEl.textContent = 'Không tải được thư viện Luyện viết (Hanzi Writer) — cần kết nối internet tới cdn.jsdelivr.net.';
+      return;
+    }
+
+    statusEl.textContent = 'Đang tải dữ liệu nét chữ...';
+    try {
+      writer = HanziWriter.create('hwTarget', w.hz, {
+        width: 240, height: 240, padding: 10,
+        strokeAnimationSpeed: 1, delayBetweenStrokes: 200,
+        strokeColor: '#222', radicalColor: '#B22222',
+        showOutline: true,
+        onLoadCharDataSuccess: () => {
+          charDataReady = true;
+          setButtonsEnabled(true);
+          statusEl.textContent = '';
+        },
+        onLoadCharDataError: () => {
+          charDataReady = false;
+          setButtonsEnabled(false);
+          statusEl.textContent = 'Không tải được dữ liệu nét chữ — cần kết nối internet (dữ liệu được tải từ CDN jsdelivr).';
+        }
+      });
+    } catch (e) {
+      // Synchronous setup errors (e.g. invalid target element) — async load
+      // failures are handled by onLoadCharDataError above, not here.
+      charDataReady = false;
+      setButtonsEnabled(false);
+      statusEl.textContent = 'Lỗi khởi tạo khung viết chữ.';
+    }
+  }
+  initWriter();
+
+  animateBtn.addEventListener('click', () => {
+    if (!writer || !charDataReady) return;
+    statusEl.textContent = 'Đang phát hoạt ảnh thứ tự nét...';
+    writer.animateCharacter({
+      onComplete: () => { statusEl.textContent = 'Hoàn thành! Bấm lại để xem lại.'; }
+    });
+  });
+  quizBtn.addEventListener('click', () => {
+    if (!writer || !charDataReady) return;
+    statusEl.textContent = 'Hãy vẽ từng nét theo đúng thứ tự...';
+    writer.quiz({
+      onCorrectStroke: () => {},
+      onMistake: () => { statusEl.textContent = 'Sai nét rồi, thử lại nhé!'; },
+      onComplete: (summary) => {
+        statusEl.textContent = `🎉 Hoàn thành! Số lần sai: ${summary.totalMistakes}`;
+      }
+    });
+  });
+  document.getElementById('hwDoneBtn').addEventListener('click', () => {
+    if (session.role !== 'student') { alert('Chỉ học viên mới lưu được tiến độ luyện viết.'); return; }
+    const p = getMyProgress();
+    if (!p.writingDone[currentLevel]) p.writingDone[currentLevel] = [];
+    const arr = p.writingDone[currentLevel];
+    const i = arr.indexOf(w.hz);
+    if (i === -1) arr.push(w.hz); else arr.splice(i, 1);
+    saveMyProgress(p);
+    renderWritingTab(container);
+  });
+  document.getElementById('hwPrev').addEventListener('click', () => { if (rt.index > 0) { rt.index--; renderWritingTab(container); } });
+  document.getElementById('hwNext').addEventListener('click', () => { if (rt.index < words.length - 1) { rt.index++; renderWritingTab(container); } });
+
+  const grid = document.getElementById('hwGrid');
+  words.forEach((ww, i) => {
+    const row = document.createElement('div');
+    const isDone = doneSet.has(ww.hz);
+    row.style.cssText = `display:grid;grid-template-columns:40px 1fr auto;align-items:center;background:${i === rt.index ? 'var(--light-gold)' : 'white'};border-radius:8px;padding:7px 10px;font-size:13px;box-shadow:0 1px 3px rgba(0,0,0,0.05);cursor:pointer;`;
+    row.innerHTML = `<span style="font-size:16px;font-weight:700;">${ww.hz}</span><span style="color:var(--grey);font-size:12px;">${ww.py}</span><span style="font-size:13px;">${isDone ? '✅' : ''}</span>`;
+    row.addEventListener('click', () => { rt.index = i; renderWritingTab(container); });
+    grid.appendChild(row);
+  });
+}
+
+// ====================================================================
+// TAB: BÀI TẬP CÁC DẠNG
+// ====================================================================
+function renderTasksTab(container) {
+  container.innerHTML = '';
+  const content = getContent();
+  const tasks = content[currentLevel].tasks;
+
+  const bar = adminBar('Bài tập các dạng', () => alert('Soạn bài tập dạng mới hiện cần chỉnh trực tiếp trong dữ liệu JSON do tính đa dạng cấu trúc. Hãy liên hệ Bull để thêm bài tập mới cho cấp độ này.'));
+  if (bar) container.appendChild(bar);
+
+  if (!tasks || tasks.length === 0) {
+    container.insertAdjacentHTML('beforeend', emptyState('🧩', 'Chưa có bài tập', `Nội dung ${LEVEL_LABELS[currentLevel]} sẽ được thêm sau.`));
+    return;
+  }
+
+  const rt = getRuntime(currentLevel, 'tasks');
+  if (rt.activeTaskId === undefined) rt.activeTaskId = tasks[0].id;
+
+  const taskNav = document.createElement('div');
+  taskNav.style.cssText = 'display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;';
+  tasks.forEach(t => {
+    const b = document.createElement('button');
+    b.textContent = t.title;
+    const active = t.id === rt.activeTaskId;
+    b.style.cssText = `flex:0 0 auto;padding:8px 12px;border:1.5px solid ${active ? 'var(--green)' : '#ddd'};background:${active ? 'var(--green)' : 'white'};color:${active ? 'white' : 'var(--grey)'};border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;`;
+    b.addEventListener('click', () => { rt.activeTaskId = t.id; renderTasksTab(container); });
+    taskNav.appendChild(b);
+  });
+  container.appendChild(taskNav);
+
+  const task = tasks.find(t => t.id === rt.activeTaskId);
+  const taskBody = document.createElement('div');
+  container.appendChild(taskBody);
+  renderTaskBody(task, taskBody);
+}
+
+function renderTaskBody(task, container) {
+  container.innerHTML = `<div style="background:white;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,0.06);padding:18px;">
+    <div style="font-weight:700;color:var(--red);margin-bottom:4px;">${task.title}</div>
+    <div style="font-size:13px;color:var(--grey);margin-bottom:14px;">${task.instructions}</div>
+    <div id="taskContent"></div>
+    <div id="taskSubmitWrap" style="margin-top:16px;"></div>
+  </div>`;
+  const tc = document.getElementById('taskContent');
+  const submitWrap = document.getElementById('taskSubmitWrap');
+
+  function recordTaskScore(score, total) {
+    if (session.role !== 'student') return;
+    const p = getMyProgress();
+    if (!p.taskScores) p.taskScores = {};
+    if (!p.taskScores[currentLevel]) p.taskScores[currentLevel] = [];
+    p.taskScores[currentLevel].push({ date: new Date().toISOString(), taskId: task.id, score, total });
+    saveMyProgress(p);
+  }
+
+  function renderSubmitButton(onSubmit) {
+    const btn = document.createElement('button');
+    btn.textContent = 'Nộp bài';
+    btn.style.cssText = 'width:100%;padding:13px;border:none;border-radius:10px;background:var(--red);color:white;font-weight:700;font-size:15px;cursor:pointer;';
+    const resultBox = document.createElement('div');
+    resultBox.style.cssText = 'display:none;text-align:center;margin-top:12px;padding:14px;border-radius:10px;background:var(--light-green);';
+    btn.addEventListener('click', () => {
+      const { score, total } = onSubmit();
+      recordTaskScore(score, total);
+      const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+      resultBox.style.display = 'block';
+      resultBox.innerHTML = `<div style="font-size:26px;font-weight:800;color:var(--red);">${score} / ${total}</div><div style="font-size:13px;color:var(--grey);margin-top:2px;">${pct}% đúng${pct === 100 ? ' — 🎉 Hoàn hảo!' : ''}</div>`;
+      btn.disabled = true;
+      btn.style.opacity = '0.5';
+      btn.style.cursor = 'default';
+    });
+    submitWrap.appendChild(btn);
+    submitWrap.appendChild(resultBox);
+  }
+
+  if (task.type === 'multiple_choice') {
+    const selections = new Array(task.questions.length).fill(null);
+    const optWraps = [];
+    task.questions.forEach((q, qi) => {
+      const div = document.createElement('div');
+      div.style.cssText = 'margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #f0f0f0;';
+      if (q.hz) {
+        div.innerHTML = `<div style="font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:8px;">
+          <span>${qi + 1}. ${q.q}</span>
+          ${speakBtnHtml(q.hz, 'flex-shrink:0;')}
+        </div>`;
+      } else {
+        div.innerHTML = `<div style="font-size:15px;margin-bottom:8px;">${qi + 1}. ${q.q}</div>`;
+      }
+      const optWrap = document.createElement('div');
+      optWrap.className = 'mc-opt-wrap';
+      optWrap.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
+      optWraps.push(optWrap);
+      q.options.forEach((opt, oi) => {
+        const b = document.createElement('button');
+        b.textContent = opt;
+        b.style.cssText = 'padding:10px;border:1.5px solid #e3e3e3;border-radius:8px;background:#fafafa;font-size:13px;cursor:pointer;';
+        b.addEventListener('click', () => {
+          selections[qi] = oi;
+          optWrap.querySelectorAll('button').forEach((ob, oidx) => {
+            ob.style.background = oidx === oi ? 'var(--light-gold)' : '#fafafa';
+            ob.style.borderColor = oidx === oi ? 'var(--gold)' : '#e3e3e3';
+          });
+        });
+        optWrap.appendChild(b);
+      });
+      div.appendChild(optWrap);
+      tc.appendChild(div);
+    });
+    attachSpeakButtons(tc);
+    renderSubmitButton(() => {
+      let score = 0;
+      task.questions.forEach((q, qi) => {
+        const optWrap = optWraps[qi];
+        optWrap.querySelectorAll('button').forEach((ob, oidx) => {
+          ob.disabled = true;
+          if (oidx === q.answer) { ob.style.background = 'var(--light-green)'; ob.style.borderColor = 'var(--green)'; }
+          else if (oidx === selections[qi] && selections[qi] !== q.answer) { ob.style.background = 'var(--light-red)'; ob.style.borderColor = 'var(--red)'; }
+        });
+        if (selections[qi] === q.answer) score++;
+      });
+      return { score, total: task.questions.length };
+    });
+
+  } else if (task.type === 'matching') {
+    const shuffledRight = shuffle(task.pairs.map((p, i) => ({ text: p.right, origIndex: i })));
+    let selectedLeftIdx = null;
+    const lockedLeft = new Set();
+    const lockedRightPos = new Set();
+    const userMatches = {};
+
+    const statusBar = document.createElement('div');
+    statusBar.style.cssText = 'font-size:13px;color:var(--grey);margin-bottom:12px;text-align:center;min-height:18px;';
+    statusBar.textContent = 'Chọn 1 chữ Hán → chọn nghĩa tương ứng bên phải';
+    tc.appendChild(statusBar);
+
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
+    tc.appendChild(grid);
+
+    const leftCol = document.createElement('div');
+    leftCol.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+    const rightCol = document.createElement('div');
+    rightCol.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+    grid.appendChild(leftCol);
+    grid.appendChild(rightCol);
+
+    const leftBtns = [];
+    const rightBtns = [];
+
+    const btnBase = 'padding:11px 8px;border:1.5px solid #e3e3e3;border-radius:9px;background:white;cursor:pointer;width:100%;text-align:center;transition:background 0.1s,border-color 0.1s;';
+
+    task.pairs.forEach((p, i) => {
+      const lb = document.createElement('button');
+      lb.innerHTML = `<span style="font-size:20px;font-weight:700;color:#222;display:block;">${p.left}</span>`;
+      lb.style.cssText = btnBase;
+      lb.dataset.lidx = i;
+      leftBtns.push(lb);
+      leftCol.appendChild(lb);
+    });
+
+    shuffledRight.forEach((r, pos) => {
+      const rb = document.createElement('button');
+      rb.textContent = r.text;
+      rb.style.cssText = btnBase + 'font-size:13px;color:#444;background:#fafafa;';
+      rb.dataset.rpos = pos;
+      rb.dataset.rorig = r.origIndex;
+      rightBtns.push(rb);
+      rightCol.appendChild(rb);
+    });
+
+    function clearPendingVisuals() {
+      leftBtns.forEach(b => {
+        if (!lockedLeft.has(+b.dataset.lidx)) {
+          b.style.background = 'white';
+          b.style.borderColor = '#e3e3e3';
+        }
+      });
+      rightBtns.forEach(b => {
+        if (!lockedRightPos.has(+b.dataset.rpos)) {
+          b.style.background = '#fafafa';
+          b.style.borderColor = '#e3e3e3';
+        }
+      });
+    }
+
+    leftBtns.forEach(lb => {
+      lb.addEventListener('click', () => {
+        const idx = +lb.dataset.lidx;
+        if (lockedLeft.has(idx)) return;
+        clearPendingVisuals();
+        selectedLeftIdx = idx;
+        lb.style.background = 'var(--light-gold)';
+        lb.style.borderColor = 'var(--gold)';
+        statusBar.textContent = 'Chọn nghĩa bên phải…';
+      });
+    });
+
+    rightBtns.forEach(rb => {
+      rb.addEventListener('click', () => {
+        const pos = +rb.dataset.rpos;
+        const origIdx = +rb.dataset.rorig;
+        if (lockedRightPos.has(pos)) return;
+        if (selectedLeftIdx === null) {
+          statusBar.textContent = 'Hãy chọn chữ Hán bên trái trước…';
+          return;
+        }
+
+        const leftIdx = selectedLeftIdx;
+        const correct = origIdx === leftIdx;
+        userMatches[leftIdx] = pos;
+
+        const lb = leftBtns[leftIdx];
+        lb.style.background = correct ? 'var(--light-green)' : 'var(--light-red)';
+        lb.style.borderColor = correct ? 'var(--green)' : 'var(--red)';
+        lb.disabled = true;
+        lockedLeft.add(leftIdx);
+
+        rb.style.background = correct ? 'var(--light-green)' : 'var(--light-red)';
+        rb.style.borderColor = correct ? 'var(--green)' : 'var(--red)';
+        rb.disabled = true;
+        lockedRightPos.add(pos);
+
+        if (correct) {
+          statusBar.textContent = '✓ Đúng rồi!';
+        } else {
+          statusBar.textContent = `✗ Sai — ${task.pairs[leftIdx].left} = "${task.pairs[leftIdx].right}"`;
+        }
+
+        selectedLeftIdx = null;
+
+        if (lockedLeft.size === task.pairs.length) {
+          const totalCorrect = Object.entries(userMatches).filter(([li, pos]) => {
+            return +shuffledRight[pos].origIndex === +li;
+          }).length;
+          recordTaskScore(currentLevel, totalCorrect, task.pairs.length);
+          const pct = Math.round(totalCorrect / task.pairs.length * 100);
+          const resultBox = document.createElement('div');
+          resultBox.style.cssText = 'margin-top:14px;padding:14px;border-radius:10px;background:var(--light-green);text-align:center;';
+          resultBox.innerHTML = `<div style="font-size:26px;font-weight:800;color:var(--red);">${totalCorrect} / ${task.pairs.length}</div><div style="font-size:13px;color:var(--grey);margin-top:2px;">${pct}% đúng${pct===100?' — 🎉 Hoàn hảo!':''}</div>`;
+          tc.appendChild(resultBox);
+          statusBar.textContent = '';
+        }
+      });
+    });
+
+  } else if (task.type === 'reorder') {
+    const answerAreas = [];
+    task.items.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.style.cssText = 'margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #f0f0f0;';
+      const shuffled = shuffle(item.words);
+      div.innerHTML = `<div style="font-size:13px;color:var(--grey);margin-bottom:8px;">${idx + 1}. (${item.meaning})</div>`;
+      const wordBank = document.createElement('div');
+      wordBank.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;';
+      const answerArea = document.createElement('div');
+      answerArea.style.cssText = 'min-height:44px;border:2px dashed #ddd;border-radius:8px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;';
+      answerAreas.push(answerArea);
+
+      shuffled.forEach(word => {
+        const chip = document.createElement('button');
+        chip.textContent = word;
+        chip.style.cssText = 'padding:8px 12px;border:1.5px solid var(--gold);border-radius:7px;background:var(--light-gold);font-size:15px;font-weight:700;cursor:pointer;';
+        chip.onclick = () => moveChip(chip, true);
+        wordBank.appendChild(chip);
+      });
+      function moveChip(chip, toAnswer) {
+        if (toAnswer) {
+          answerArea.appendChild(chip);
+          chip.style.background = 'white';
+          chip.onclick = () => moveChip(chip, false);
+        } else {
+          wordBank.appendChild(chip);
+          chip.style.background = 'var(--light-gold)';
+          chip.onclick = () => moveChip(chip, true);
+        }
+      }
+
+      div.appendChild(wordBank);
+      div.appendChild(answerArea);
+      tc.appendChild(div);
+    });
+
+    renderSubmitButton(() => {
+      let score = 0;
+      task.items.forEach((item, idx) => {
+        const answerArea = answerAreas[idx];
+        const built = Array.from(answerArea.children).map(c => c.textContent).join('');
+        const correct = built === item.answer;
+        if (correct) score++;
+        answerArea.style.borderStyle = 'solid';
+        answerArea.style.borderColor = correct ? 'var(--green)' : 'var(--red)';
+        answerArea.querySelectorAll('button').forEach(c => { c.disabled = true; c.style.cursor = 'default'; });
+        const note = document.createElement('div');
+        note.style.cssText = `font-size:12.5px;margin-top:4px;color:${correct ? 'var(--green)' : 'var(--red)'};`;
+        note.innerHTML = correct ? '✅ Đúng rồi!' : `❌ Đáp án đúng: <b>${item.answer}</b>`;
+        answerArea.insertAdjacentElement('afterend', note);
+      });
+      return { score, total: task.items.length };
+    });
+
+  } else if (task.type === 'translation') {
+    task.items.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.style.cssText = 'margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #f0f0f0;';
+      div.innerHTML = `
+        <div style="font-size:14px;margin-bottom:6px;">${idx + 1}. ${item.vi}</div>
+        <input type="text" placeholder="Gõ câu tiếng Trung..." style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:8px;font-size:15px;margin-bottom:6px;">
+        <button style="padding:7px 12px;border:none;background:var(--light-gold);color:var(--gold);border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;">Xem đáp án mẫu</button>
+        <div style="display:none;margin-top:6px;color:var(--green);font-weight:700;"></div>
+      `;
+      const btn = div.querySelector('button');
+      const answerDiv = div.querySelector('div:last-child');
+      btn.addEventListener('click', () => {
+        answerDiv.style.display = 'block';
+        answerDiv.textContent = item.answer;
+        btn.dataset.viewed = '1';
+      });
+      tc.appendChild(div);
+    });
+    // Translation has no single "correct" form to auto-grade, so instead
+    // of a misleading score we show how many answers were checked.
+    const note = document.createElement('div');
+    note.style.cssText = 'text-align:center;font-size:12.5px;color:var(--grey);padding:10px;';
+    note.textContent = 'Dạng dịch câu là tự luận — không có điểm số tự động. Hãy tự đối chiếu với đáp án mẫu.';
+    submitWrap.appendChild(note);
+  }
+}
+
+// ====================================================================
+// FINAL INIT
+// ====================================================================
+if (session) {
+  enterApp();
+}
+
+
+</script>
+</body>
+</html>
